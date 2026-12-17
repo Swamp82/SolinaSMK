@@ -3,6 +3,7 @@
  * Strings-37 - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
  * sliders, what was touched last in big letters, the octave / split / channel below. Redraws only what changed. */
 #pragma once
+#include "str_logo.h"
 #define C_RED RGB(206, 24, 44)
 #define C_REDD RGB(110, 14, 24)
 #define C_LED RGB(255, 80, 30)
@@ -16,6 +17,17 @@ static const char *const STOP_SHORT[8] = {"CB", "VC", "VA", "VN", "TR", "HN", "M
 static uint32_t scr_stops = ~0u, scr_touch = ~0u, scr_status = ~0u;
 static uint8_t scr_sl[4] = {255, 255, 255, 255};
 
+static void draw_logo(int32_t y)                /* cream, its edges towards black */
+{
+    uint32_t i;
+    cv_begin(LOGO_W, LOGO_H, C_BLACK);
+    for (i = 0; i < LOGO_W * LOGO_H; i++) {
+        uint32_t a = i & 1u ? LOGO[i >> 1] & 15u : LOGO[i >> 1] >> 4;
+        if (a) cv_pset((int32_t)(i % LOGO_W), (int32_t)(i / LOGO_W), RGB(236u * a / 15u, 226u * a / 15u, 180u * a / 15u));
+    }
+    cv_blit((240u - LOGO_W) / 2u, (uint32_t)y);
+}
+
 static void screen_init(void)
 {
     uint32_t i;
@@ -25,8 +37,8 @@ static void screen_init(void)
         lcd_fill(i, 0, 1, 240, c);
         lcd_fill(239u - i, 0, 1, 240, c);
     }
-    draw_text_box(WOOD, 4, 240 - 2 * WOOD, &FONT_L, "STRINGS-37", C_CREAM, 1);
-    draw_text_box(WOOD, 36, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
+    draw_logo(3);
+    draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
 }
 
 static void draw_stops(uint32_t s)
