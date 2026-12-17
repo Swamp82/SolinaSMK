@@ -77,10 +77,10 @@ static void draw_stops(uint32_t s)
     cv_blit(WOOD, 60);
 }
 
-static uint32_t fd_state(uint32_t k) { return fd_get(scr_page, k) | (fd_on[k] ? 255u : fd_at[k]) << 8; }
+static uint32_t fad_state(uint32_t k) { return fad_get(scr_page, k) | (fad_on[k] ? 255u : fad_at[k]) << 8; }
 static void draw_slider(uint32_t i, uint32_t st, uint32_t y)   /* two rows of two, from y; a blue line: where a waiting fader stands */
 {
-    const char *n = FD_NAME[scr_page][i];
+    const char *n = FAD_NAME[scr_page][i];
     int32_t x = (int32_t)(st & 255u) * 82 / 127, g = (int32_t)(st >> 8);
     cv_begin(104, 34, C_BLACK);
     cv_rect(4, 7, 96, 4, C_SLOT);
@@ -225,7 +225,7 @@ static void pop_screen(void)
     }
     if (shown && fm1_ms - t_touch > 1200u) { shown = 0; pop_name(s); draw_big(s, 124); return; }
     for (k = 0; k < 4u; k++)
-        if (fd_state(k) != scr_sl[k]) { scr_sl[k] = fd_state(k); draw_slider(k, scr_sl[k], 157); return; }
+        if (fad_state(k) != scr_sl[k]) { scr_sl[k] = fad_state(k); draw_slider(k, scr_sl[k], 157); return; }
     k = pop.now.tempo | pop_on << 8;
     if (k != pop_info) { pop_info = k; draw_run(); }
 }
@@ -246,7 +246,7 @@ static void mix_screen(void)
 {
     uint32_t k;
     for (k = 0; k < 4u; k++)
-        if (fd_state(k) != scr_sl[k]) { scr_sl[k] = fd_state(k); draw_mixer(k, scr_sl[k]); return; }
+        if (fad_state(k) != scr_sl[k]) { scr_sl[k] = fad_state(k); draw_mixer(k, scr_sl[k]); return; }
     k = pop.now.tempo | pop_on << 8;
     if (k != pop_info) { pop_info = k; draw_run(); }
 }
@@ -266,7 +266,7 @@ static void screen_draw(void)                   /* at most one part a pass: the 
     if (scr_page == PG_MIX) { mix_screen(); return; }
     if (set.now.stops != scr_stops) { scr_stops = set.now.stops; draw_stops(scr_stops); return; }
     for (k = 0; k < 4u; k++)
-        if (fd_state(k) != scr_sl[k]) { scr_sl[k] = fd_state(k); draw_slider(k, scr_sl[k], 120); return; }
+        if (fad_state(k) != scr_sl[k]) { scr_sl[k] = fad_state(k); draw_slider(k, scr_sl[k], 120); return; }
     if (touch_n != scr_touch) { scr_touch = touch_n; touch_str(s); draw_big(s, 188); return; }
     if (st != scr_status) { scr_status = st; draw_status(); }
 }

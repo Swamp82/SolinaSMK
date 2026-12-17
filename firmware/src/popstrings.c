@@ -267,10 +267,10 @@ static void app_main(void)
         /* faders: where they stand at power-on, then when they move (a preset's values stay until then) */
         if (fm1_in.frames >= 300u) {
             for (k = 0; k < 4u; k++) {
-                int32_t v = fm1_in.fader[k], d = v - fd_at[k];
+                int32_t v = fm1_in.fader[k], d = v - fad_at[k];
                 if (fad_ok && d > -2 && d < 2 && !(d && (v == 0 || v == 127))) continue;
-                if (!fad_ok) { fd_at[k] = (uint8_t)v; fd_on[k] = 1; param_set(k, v); }
-                else fd_move(k, (uint32_t)v);
+                if (!fad_ok) { fad_at[k] = (uint8_t)v; fad_on[k] = 1; param_set(k, v); }
+                else fad_move(k, (uint32_t)v);
             }
             if (!fad_ok) say("READY");
             fad_ok = 1;

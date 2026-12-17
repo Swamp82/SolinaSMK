@@ -22,12 +22,12 @@ int main(void)
     ok(pop.user[1].lev[0] == 76 && !pop.user[2].lev[0] && !pop.user[2].lev[1] && !pop.user[2].lev[2], "... its quijada; none");
     pop_save(); pop.now.keys = 0; pop_load();
     ok(pop.now.keys == 1 && pop.now.lev[2] == 76, "version 2 comes back as it was");
-    fd_at[1] = 100; set.now.p[P_CRESC] = 100; pop.volume = 50; page = PG_STR; page_to(PG_MIX);
-    fd_move(1, 80); ok(pop.volume == 50 && !fd_on[1], "a fader above its value waits");
-    fd_move(1, 40); ok(pop.volume == 40, "... it crosses it: it has hold");
-    fd_move(1, 90); ok(pop.volume == 90 && set.now.p[P_CRESC] == 100, "... and keeps it; the other front's value stays");
-    page_to(PG_STR); fd_move(1, 97); ok(set.now.p[P_CRESC] == 100 || set.now.p[P_CRESC] == 97, "back on the strings");
-    fd_at[0] = 127; pop.now.lev[0] = 0; page_to(PG_POP); fd_move(0, 1); fd_move(0, 0); fd_move(0, 64);
+    fad_at[1] = 100; set.now.p[P_CRESC] = 100; pop.volume = 50; page = PG_STR; page_to(PG_MIX);
+    fad_move(1, 80); ok(pop.volume == 50 && !fad_on[1], "a fader above its value waits");
+    fad_move(1, 40); ok(pop.volume == 40, "... it crosses it: it has hold");
+    fad_move(1, 90); ok(pop.volume == 90 && set.now.p[P_CRESC] == 100, "... and keeps it; the other front's value stays");
+    page_to(PG_STR); fad_move(1, 97); ok(set.now.p[P_CRESC] == 100 || set.now.p[P_CRESC] == 97, "back on the strings");
+    fad_at[0] = 127; pop.now.lev[0] = 0; page_to(PG_POP); fad_move(0, 1); fad_move(0, 0); fad_move(0, 64);
     ok(pop.now.lev[0] == 64, "down to 0 and up: quijada");
     return bad ? 1 : 0;
 }
