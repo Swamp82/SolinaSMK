@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Swamp82 - the rhythm machine's kept settings: version 1's presets in version 2; nothing kept: the factory's;
+ * the faders wait for their value on another front */
+#define main host_main
+#include "../firmware/src/popstrings.c"
+#undef main
+static int bad;
+static void ok(int c, const char *t) { printf("  %s %s\n", c ? "ok   " : "FAIL ", t); bad += !c; }
+int main(void)
+{
+    uint8_t v1[48] = {1, 70, 50, 60, 2};        /* ver, volume, balance, level (%), preset */
+    uint32_t i;
+    for (i = 0; i < 5u; i++) { uint8_t *r = v1 + 8 + 8 * i; r[0] = (uint8_t)(1u << i); r[2] = i & 1u; r[3] = (uint8_t)(i < 3u ? 1u << i : 0); r[4] = (uint8_t)(90 + i); }
+    ok(sizeof pop == sizeof v1, "the size stayed");
+    pop_load();
+    ok(pop.ver == POP_VER && pop.now.keys == POP_FACTORY[0].keys && pop.volume == 89, "nothing kept: the factory's rhythms");
+    blob_save(0, v1, sizeof v1);
+    pop_load();
+    ok(pop.ver == 2 && pop.volume == 88 && pop.balance == 63 && pop.preset == 2, "version 1: volume, balance, preset");
+    ok(pop.now.keys == 1 && pop.now.lev[2] == 76 && !pop.now.lev[0] && !pop.now.lev[1], "... its tambourine");
+    ok(pop.user[0].keys == 2 && pop.user[0].section == 1 && pop.user[0].tempo == 91 && pop.user[0].lev[1] == 76 && !pop.user[0].lev[2], "... its guiro, rhythm and tempo");
+    ok(pop.user[1].lev[0] == 76 && !pop.user[2].lev[0] && !pop.user[2].lev[1] && !pop.user[2].lev[2], "... its quijada; none");
+    pop_save(); pop.now.keys = 0; pop_load();
+    ok(pop.now.keys == 1 && pop.now.lev[2] == 76, "version 2 comes back as it was");
+    fd_at[1] = 100; set.now.p[P_CRESC] = 100; pop.volume = 50; page = PG_STR; page_to(PG_MIX);
+    fd_move(1, 80); ok(pop.volume == 50 && !fd_on[1], "a fader above its value waits");
+    fd_move(1, 40); ok(pop.volume == 40, "... it crosses it: it has hold");
+    fd_move(1, 90); ok(pop.volume == 90 && set.now.p[P_CRESC] == 100, "... and keeps it; the other front's value stays");
+    page_to(PG_STR); fd_move(1, 97); ok(set.now.p[P_CRESC] == 100 || set.now.p[P_CRESC] == 97, "back on the strings");
+    fd_at[0] = 127; pop.now.lev[0] = 0; page_to(PG_POP); fd_move(0, 1); fd_move(0, 0); fd_move(0, 64);
+    ok(pop.now.lev[0] == 64, "down to 0 and up: quijada");
+    return bad ? 1 : 0;
+}

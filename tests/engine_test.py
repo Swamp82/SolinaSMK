@@ -132,12 +132,18 @@ ok(db(at(x, 2000, 9000)) > -35 and db(at(x, 11500, 11900)) < -90, f"PLAY starts 
 x = render(["1000 btn 15", *pad(1200, 8), *[p for t in (1500, 1875, 2250, 2625, 3000) for p in pad(t, 15)], "3500 btn 16"], 9000, 0)
 h = np.diff(hits(x, 3400, 8900))
 ok(abs(np.median(h) - .375) < .006, f"TAP every 375 ms: 160 BPM, a quarter every {1000 * np.median(h):.0f} ms")
+room = []
+for v in (0, 127):
+    x = render(["1000 btn 15", *pad(1200, 8), "1300 btn 1", "1350 fader 3 0", f"1400 fader 3 {v}", "1500 btn 16", "4600 btn 16"], 13000, 0)
+    room.append([db(at(x, 2000, 4500)), db(at(x, 4850, 5100)), db(at(x, 12500, 12900))])
+ok(room[1][1] > room[0][1] + 20 and room[1][1] < room[1][0] - 3 and max(room[0][2], room[1][2]) < -90,
+   f"MINI POPS REVERB rings on after STOP ({room[0][1]:.0f} -> {room[1][1]:.0f} dB) and dies away")
 chord = [on(3000, n) for n in (48, 60, 64, 67)]
 a = render(chord, 6000, VA | VN | MO | PH)
 b = render(["1000 btn 15", *pad(1200, 2), *pad(1500, 11), *pad(1800, 14), *chord], 6000, VA | VN | MO | PH)
 ok((a == b).all(), "the strings do not notice its screen and pads")
-x = render(["1000 btn 15", *pad(1100, 7), "1300 pad 1 100", "1310 pad 2 100", "1320 pad 3 100", "1330 pad 6 100", "1500 enc 2 50", "1600 enc 4 50",
-            "1700 btn 6", "1750 btn 7", "1800 btn 8", "2000 btn 16", *[on(2100 + i, n) for i, n in enumerate(two)]], 9000, 0x7F, [(91, 40)])
+x = render(["1000 btn 15", *pad(1100, 7), "1300 pad 1 100", "1310 pad 2 100", "1320 pad 3 100", "1330 pad 6 100", "1500 enc 2 50",
+            *[f"{1600 + 20 * i} fader {i // 2} {v}" for i, v in enumerate((0, 127, 1, 127, 1, 127))], "1800 btn 1", "1850 fader 3 0", "1900 fader 3 127", "2000 btn 16", *[on(2100 + i, n) for i, n in enumerate(two)]], 9000, 0x7F, [(91, 40)])
 ok(np.abs(x).max() < 32767 and (np.abs(at(x, 2500, 8900)) > 30000).mean() < .02,
-   f"five rhythms at full volume under ten keys: peak {np.abs(x).max():.0f}, above 30000 {100 * (np.abs(at(x, 2500, 8900)) > 30000).mean():.2f} % of the time")
+   f"five rhythms, the extras and the room at full under ten keys: peak {np.abs(x).max():.0f}, above 30000 {100 * (np.abs(at(x, 2500, 8900)) > 30000).mean():.2f} % of the time")
 sys.exit(print("SOME TESTS FAILED") or 1 if fails else print("ENGINE OK"))

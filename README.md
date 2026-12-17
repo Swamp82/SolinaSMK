@@ -3,8 +3,8 @@
 A 1970s string ensemble, in the spirit of the Solina, and a Mini Pops 7 rhythm machine beside it, as firmware for the
 **M-VAVE SMK-37 Elite**. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
-**Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). The rhythm machine is
-new, so far tested on a computer only.
+**Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and
+effect on, the drums running and a big chord held, the processor reached 44 % (before the drums had their own reverb).
 
 ## The panel
 
@@ -21,20 +21,34 @@ new, so far tested on a computer only.
 | **GLOBE** | the processor's highest load since the last press |
 | **Wheels, pedal** | pitch +-2 semitones, vibrato, sustain |
 
+### The three screens
+
+**FADER BANK** steps through them: the strings, the Mini Pops, the mixer. What you play (keys, wheels, `<` `>`, FX) stays
+with the strings on all three.
+
+| Faders | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| **Popstrings** | VOLUME BASS | CRESCENDO | SUSTAIN | VOLUME |
+| **Mini Pops** | QUIJADA | GUIRO | TAMBOURINE | BALANCE (low - high) |
+| **Mixer** | STRINGS | MINI POPS | strings' REVERB | Mini Pops' REVERB |
+
+On another screen a fader waits until it meets the value there, so nothing jumps; a blue line shows where it stands.
+
 ### The rhythm machine
 
-**SEQ** slides to a second screen, the Mini Pops: Joakim Eriksson's Korg Mini Pops 7 engine from
-[fm1-dock](https://github.com/joakimeriksson/fm1-dock). The keys, faders, wheels, `<` `>` and FX stay with the strings.
+Joakim Eriksson's Korg Mini Pops 7 engine from [fm1-dock](https://github.com/joakimeriksson/fm1-dock).
 
-| Control | What it does there |
+| Control | What it does |
 | --- | --- |
-| **PLAY** | start / stop (on both screens) |
+| **PLAY** | start / stop (on every screen) |
+| **SEQ** | straight to the Mini Pops, and back to the strings |
 | **Pads 1-10** | the rhythms. Hold one and press another: both together |
-| **Pads 11-14** | rhythm presets 1-4, with their tempo (BT held: store) |
+| **Pads 11-14** | rhythm presets 1-4, with tempo, quijada, guiro and tambourine (BT held: store) |
 | **Pad 15** | A / B: the other ten rhythms |
 | **Pad 16** | TAP the tempo; it blinks on the beat |
-| **ARP, NOTE REPEAT, SCALE** | tambourine, guiro, quijada |
-| **Knobs** | K2 TEMPO, K3 volume, K4 balance (low - high), K5 level of the three extras |
+| **Knobs** | K2 TEMPO, K3 volume |
+
+The mixer leaves the pads and knobs as they were on the screen before it.
 
 ### More
 

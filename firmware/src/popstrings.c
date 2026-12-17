@@ -9,7 +9,8 @@
  *   knobs         K1 MASTER (platform.c)  K2 TUNE  K3 PHASER RATE  K4 TONE  K5 DEPTH  K6 SPEED  K7 REVERB  K8 SPLIT
  *   < >           the preset before, the next one
  *   FX            VINTAGE: a deeper, wider ensemble (lit: on)
- *   SEQ  PLAY     the rhythm machine: its screen, start / stop (pops.h: there the pads and K2-K5 are its own)
+ *   FADER BANK    the next front: strings, rhythm machine, mixer (pops.h: the pads, faders and K2, K3 are theirs there)
+ *   SEQ  PLAY     to the rhythm machine and back; start / stop
  *   OCT- OCT+     the keyboard's octave        GLOBE held + OCT- / OCT+: the MIDI channel
  *   GLOBE         the audio interrupt's highest load since the last press, in %
  *   wheels        pitch +-2 semitones, vibrato
@@ -201,7 +202,7 @@ static void pad_hit(uint32_t pad)
 static void pads_show(void)
 {
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
-    if (page) { pop_pads_show(); padled_flush(); return; }
+    if (mode) { pop_pads_show(); padled_flush(); return; }
     for (k = 0; k < 8u; k++) {
         if (set.now.stops >> k & 1u) padled_set(k, 160, 6, 0); else padled_set(k, 8, 0, 0);
     }
@@ -229,7 +230,7 @@ static void app_main(void)
 {
     static const uint8_t ENC_P[7] = {P_TUNE, P_RATE, P_TONE, P_DEPTH, P_SPEED, P_REV, P_SPLIT};   /* K2 .. K8 */
     uint32_t prev = 0, k, fad_ok = 0, quiet_at = 0, wheel_v = 0;
-    uint8_t held[27] = {0}, ext_note[FM1_NKEY] = {0}, fad[4] = {0};
+    uint8_t held[27] = {0}, ext_note[FM1_NKEY] = {0};
     smk_pw_t wheel = {0};
     smk_pad_events = 1;
     set_load();
@@ -260,16 +261,16 @@ static void app_main(void)
         while ((e = smk_pad_take()) >= 0)
         {
             uint32_t pad = (uint32_t)e >> 8 & 15u, vel = (uint32_t)e & 0x7Fu;
-            if (page) pop_pad(pad, vel); else if (vel) pad_hit(pad);
+            if (mode) pop_pad(pad, vel); else if (vel) pad_hit(pad);
         }
 
         /* faders: where they stand at power-on, then when they move (a preset's values stay until then) */
         if (fm1_in.frames >= 300u) {
             for (k = 0; k < 4u; k++) {
-                int32_t v = fm1_in.fader[k], d = v - fad[k];
+                int32_t v = fm1_in.fader[k], d = v - fd_at[k];
                 if (fad_ok && d > -2 && d < 2 && !(d && (v == 0 || v == 127))) continue;
-                fad[k] = (uint8_t)v;
-                param_set(k, v);                /* P_BASS .. P_VOL are faders 1 .. 4 */
+                if (!fad_ok) { fd_at[k] = (uint8_t)v; fd_on[k] = 1; param_set(k, v); }
+                else fd_move(k, (uint32_t)v);
             }
             if (!fad_ok) say("READY");
             fad_ok = 1;
@@ -291,7 +292,7 @@ static void app_main(void)
         eng.wheel = (uint8_t)(wheel_v > midi_mod ? wheel_v : midi_mod);
 
         for (k = 0; k < 7u; k++)                /* K2 .. K8 */
-            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && page) pop_knob(k, e);
+            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && mode) pop_knob(k, e);
             else if (e) {
                 uint32_t p = ENC_P[k];
                 int32_t v = set.now.p[p] + e * (p == P_TUNE || p == P_SPLIT ? 1 : 3);
@@ -310,13 +311,9 @@ static void app_main(void)
             change();
         }
         (void)rel;
-        if (b & (1u << BTN_SEQ)) { page ^= 1u; pop_held = 0; say(""); }
+        if (b & (1u << BTN_SEQ)) page_to(mode && page == PG_POP ? PG_STR : PG_POP);
+        if (b & (1u << BTN_FADER_BANK)) page_to((page + 1u) % NPAGE);
         if (b & (1u << BTN_PLAY)) pop_run(!pop_on);
-        if (page) {
-            if (b & (1u << BTN_ARP)) pop_extra(0);
-            if (b & (1u << BTN_LFO)) pop_extra(1);
-            if (b & (1u << BTN_SEL)) pop_extra(2);
-        }
         if (b & (1u << BTN_LEFT)) preset_load(set.preset ? set.preset - 1u : NPRESET - 1u);   /* (round the ends) */
         if (b & (1u << BTN_RIGHT)) preset_load(set.preset + 1u < NPRESET ? set.preset + 1u : 0u);
         if (b & (1u << BTN_FX)) { vintage_set(!(set.now.flags & F_VINTAGE)); change(); }
@@ -335,9 +332,9 @@ static void app_main(void)
         fm1_led_key(BTN_LEFT, fm1_in.buttons >> BTN_LEFT & 1u);
         fm1_led_key(BTN_RIGHT, fm1_in.buttons >> BTN_RIGHT & 1u);
         fm1_led_key(BTN_FX, (set.now.flags & F_VINTAGE) != 0);
-        fm1_led_key(BTN_SEQ, page != 0);
+        fm1_led_key(BTN_SEQ, page == PG_POP);
+        fm1_led_key(BTN_FADER_BANK, page == PG_MIX);
         fm1_led_key(BTN_PLAY, pop_on != 0);
-        for (k = 0; k < 3u; k++) fm1_led_key(BTN_ARP + k, page && (pop.now.extra >> k & 1u));   /* (6, 7, 8) */
         pads_show();
         idle_ok = 1;
         screen_draw();
