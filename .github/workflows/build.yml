@@ -1,4 +1,4 @@
-# Strings-37: build the SMK-37 Elite package and run the tests on every push; a tag vX.Y also publishes a release.
+# Popstrings: build the SMK-37 Elite package and run the tests on every push; a tag vX.Y also publishes a release.
 # The JieLi toolchain comes from pkgman.jieliapp.com (tools/get_toolchain.sh), the AC79 SDK from gitee.com (after
 # Dinghy's workflow).
 name: build
@@ -44,20 +44,20 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           BOARD=smk37 MODEL=elite sh build.sh --release "${GITHUB_REF_NAME#v}"
-          rm build/strings37-smk37-elite.fwsc
+          rm build/popstrings-smk37-elite.fwsc
       - uses: actions/upload-artifact@v4
         with:
-          name: strings37-smk37-elite
-          path: build/strings37*.fwsc
+          name: popstrings-smk37-elite
+          path: build/popstrings*.fwsc
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: sound-and-screens
           path: |
-            build/host/strings37.wav
-            build/host/strings37-*.ppm
+            build/host/popstrings.wav
+            build/host/popstrings-*.ppm
       - name: Release (tags only)
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/strings37-*.fwsc
+          files: build/popstrings-*.fwsc

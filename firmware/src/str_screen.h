@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * Strings-37 - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
+ * Popstrings - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
  * sliders, what was touched last in big letters, the octave / split / channel below. SEQ slides the rhythm machine's
  * front in from the side. Redraws only what changed. */
 #pragma once

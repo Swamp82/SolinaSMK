@@ -1,10 +1,10 @@
-# Strings-37
+# Popstrings
 
-A 1970s string ensemble, in the spirit of the Solina, as firmware for the **M-VAVE SMK-37 Elite**. Built on
-[Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
+A 1970s string ensemble, in the spirit of the Solina, and a Mini Pops 7 rhythm machine beside it, as firmware for the
+**M-VAVE SMK-37 Elite**. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
-**Status: 1.0.** Played on one SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and effect on and
-a big chord held, the processor reached 37 %.
+**Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). The rhythm machine is
+new, so far tested on a computer only.
 
 ## The panel
 
@@ -49,11 +49,11 @@ presets are saved by themselves, three seconds after the last sound.
 ## Install
 
 Custom firmware is at your own risk. **Make a full backup first** with
-[SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `strings37-smk37-elite.fwsc` (from the
+[SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `popstrings-smk37-elite.fwsc` (from the
 Actions page's latest build, or a release) with it, or with `python3 tools/fm1_install.py FILE`.
 
-The keyboard shows up as the MIDI port "Strings-37 SMK". (1.0 called it "Strings-37", which most installers do not
-recognise: update from 1.0 with `python3 tools/fm1_install.py FILE`.)
+The keyboard shows up as the MIDI port "Popstrings SMK". (Until 1.0.1 this was Strings-37. Its 1.0 called the port
+"Strings-37", which most installers do not recognise: update from 1.0 with `python3 tools/fm1_install.py FILE`.)
 
 The way back: M-VAVE's updater with the Elite's own package. Never write an Uploader backup to the chip as it is: its
 firmware part is decrypted, the chip stores it encrypted. If the keyboard does not start, hold **OCT-** while
@@ -67,12 +67,12 @@ On Linux: `tools/get_toolchain.sh`, the [AC79 SDK](https://gitee.com/Jieli-Tech/
 this on every push.
 
 Hear and see it without a keyboard, on any system with a C compiler: `sh tests/run_host.sh` writes
-`build/host/strings37.wav`. On Windows, in Git Bash, after `pip install ziglang numpy pillow`:
+`build/host/popstrings.wav`. On Windows, in Git Bash, after `pip install ziglang numpy pillow`:
 
 ```sh
 CC="python -m ziglang cc" TRAP=-fsanitize-trap=undefined sh tests/run_host.sh
-python tests/engine_test.py build/host/strings37.exe
+python tests/engine_test.py build/host/popstrings.exe
 ```
 
-The sound is `firmware/src/str_engine.h`, the panel `strings37.c`, the screen `str_screen.h`. The chip's rules are in
+The sound is `firmware/src/str_engine.h`, the panel `popstrings.c`, the screen `str_screen.h`. The chip's rules are in
 [docs/RULES.md](docs/RULES.md). Who made what: [LICENSING.md](LICENSING.md).

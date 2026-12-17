@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A fake FM-1 (or SMK-37) on a computer: the app (firmware/src/strings37.c) runs unchanged on it. platform.c includes
+/* A fake FM-1 (or SMK-37) on a computer: the app (firmware/src/popstrings.c) runs unchanged on it. platform.c includes
  * this file instead of the hardware when DINGHY_HOST is set. A script presses keys over time; out come
  * the screen (PPM, at the times SHOT asks) and the sound (WAV, as the FM-1 sends it over USB).
  *
  *   mkdir -p build/host
- *   cc -O2 -Wall -DDINGHY_HOST -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/strings37 firmware/src/strings37.c
- *   build/host/strings37 build/host/strings37        (-> build/host/strings37.wav, build/host/strings37-<ms>.ppm)
- *   build/host/strings37 OUT script.txt [FPS]    (your own script; with FPS: OUT-NNNNN.ppm, a frame every 1/FPS s:
+ *   cc -O2 -Wall -DDINGHY_HOST -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/popstrings firmware/src/popstrings.c
+ *   build/host/popstrings build/host/popstrings        (-> build/host/popstrings.wav, build/host/popstrings-<ms>.ppm)
+ *   build/host/popstrings OUT script.txt [FPS]    (your own script; with FPS: OUT-NNNNN.ppm, a frame every 1/FPS s:
  *                                             a film of your firmware, e.g. ffmpeg -r 30 -i OUT-%05d.ppm ...)
  *   tests/run_host.sh [script] does it all (BOARD=smk37: the SMK-37 build); DINGHY_PERF=1: instructions per sample
  *
@@ -23,7 +23,7 @@
 #endif
 
 #ifndef APP_NAME
-#define APP_NAME "STRINGS-37"
+#define APP_NAME "POPSTRINGS"
 #endif
 #ifndef APP_VER
 #define APP_VER "0.0"
@@ -220,7 +220,7 @@ static void read_script(const char *path)
     script_n = n;
 }
 
-static const char *host_out = "build/host/strings37";
+static const char *host_out = "build/host/popstrings";
 static int16_t *wav;
 static uint32_t wav_n;
 
