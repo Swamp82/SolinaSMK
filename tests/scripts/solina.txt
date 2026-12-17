@@ -1,0 +1,30 @@
+# the factory strings: a chord, its release; then each stop alone, brass, bass, everything with the phaser
+1 fader 0 90
+1 fader 1 45
+1 fader 2 80
+1 fader 3 110
+1000 keys 0x4880
+3900 shot
+4000 keys 0
+7000 pad 2 100
+7050 pad 2 0
+7100 keys 0x80
+8400 keys 0
+9500 pad 13 100
+9550 pad 13 0
+9700 keys 0x4880
+11500 keys 0
+13000 pad 14 100
+13050 pad 14 0
+13200 xkey 0 100
+13200 keys 0x4880
+15800 xkey 0 0
+15800 keys 0
+18000 pad 15 100
+18050 pad 15 0
+18200 xkey 0 100
+18200 keys 0x4884
+22000 shot
+24000 xkey 0 0
+24000 keys 0
+30000 end

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""The engine on a computer: tuning, aliasing, the registers, the bass, the envelope modes, levels, silence at rest.
+   python3 tests/engine_test.py HOSTPROGRAM        (built by tests/run_host.sh)"""
+import subprocess, sys, tempfile, wave
+from pathlib import Path
+import numpy as np
+
+exe = str(Path(sys.argv[1]).resolve())
+tmp = Path(tempfile.mkdtemp())
+fails = 0
+
+
+def ok(c, what):
+    global fails
+    print(("  ok    " if c else "  FAIL  ") + what)
+    fails += not c
+
+
+def render(lines, end, stops, cc=()):
+    """faders up, modulation etc. as asked, the script; -> float stereo"""
+    s = ["1 fader 0 127", "1 fader 1 0", "1 fader 2 0", "1 fader 3 127"]
+    s += [f"500 midi 0xB0 {102 + i} {127 if stops >> i & 1 else 0}" for i in range(8)]
+    s += [f"510 midi 0xB0 {n} {v}" for n, v in [(74, 127), (91, 0), *cc]]
+    (tmp / "s.txt").write_text("\n".join([*s, *lines, f"{end} end"]) + "\n")
+    subprocess.run([exe, str(tmp / "o"), str(tmp / "s.txt")], check=True, stdout=subprocess.DEVNULL)
+    w = wave.open(str(tmp / "o.wav"))
+    return np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).astype(float)
+
+
+def at(x, a, b):
+    return x[a * 441 // 10:b * 441 // 10]
+
+
+def db(x):
+    return 20 * np.log10(max(np.sqrt((x ** 2).mean()), 1e-3) / 32768)
+
+
+def spec(x):
+    x = x.mean(1)
+    n = len(x) * 8
+    return np.fft.rfftfreq(n, 1 / 44100), np.abs(np.fft.rfft(x * np.blackman(len(x)), n))
+
+
+CB, VC, VA, VN, TR, HN, MO, PH = (1 << i for i in range(8))
+on = lambda t, n: f"{t} midi 0x90 {n} 100"
+off = lambda t, n: f"{t} midi 0x80 {n} 0"
+
+for stops, note, f0, name in [(VA, 69, 440, "VIOLA A4 at 8'"), (VN, 69, 880, "VIOLIN A4 at 4'"), (VC, 45, 110, "CELLO A2 at 8'"),
+                              (CB, 45, 55, "CONTRABASS A2 at 16'"), (TR, 57, 220, "TRUMPET A3"), (HN, 57, 220, "HORN A3")]:
+    f, m = spec(at(render([on(1000, note)], 4000, stops), 1500, 3900))
+    i = np.argmax(m * ((f > f0 * .97) & (f < f0 * 1.03)))
+    below = m[(f > 25) & (f < f0 * .9)].max()
+    ok(abs(1200 * np.log2(f[i] / f0)) < 1 and below < m.max() / 300, f"{name}: {f[i]:.2f} Hz, nothing below it ({20 * np.log10(below / m.max()):.0f} dB)")
+
+for note in (72, 84, 96):
+    f0 = 440 * 2 ** ((note - 69) / 12)
+    f, m = spec(at(render([on(1000, note)], 4000, VA), 1500, 3900))
+    near = np.abs(f / f0 - np.round(f / f0)) * f0 < 12
+    al = m[(~near) & (f > 25) & (f < 12000)].max()
+    ok(al < m.max() / 250, f"aliasing, note {note}: {20 * np.log10(al / m.max()):.0f} dB")
+
+x = render([on(1000, 48), on(2000, 52), off(3000, 48)], 4500, VC)
+pk = lambda a, b: (lambda f, m: f[np.argmax(m)])(*spec(at(x, a, b)))
+ok(abs(pk(2300, 2900) - 130.8) < 2 and abs(pk(3300, 4300) - 164.8) < 2, "the bass is one note, the lowest; let go, the next one plays")
+ok(db(at(render([on(1000, 72)], 2500, VC), 1200, 2400)) < -100, "no bass above the split")
+
+rel = lambda x: db(at(x, 2300, 2700)) - db(at(x, 1500, 1900))
+long = [(72, 100), (73, 0)]
+x = render([on(1000, 60), off(2000, 60), off(2000, 64)], 4000, VA, long)
+ok(-12 < rel(x) < -1, f"SUSTAIN: the note rings on ({rel(x):.1f} dB)")
+seq = [on(1000, 60), on(1000, 76), off(2000, 60)]
+
+
+def line(x, f0, a, b):
+    f, m = spec(at(x, a, b))
+    return 20 * np.log10(m[(f > f0 * .98) & (f < f0 * 1.02)].max())
+
+
+d = [line(x, 261.6, 2300, 2700) - line(x, 261.6, 1500, 1900) for x in (render(seq, 4000, VA, long + [(111, v)]) for v in (0, 127))]
+ok(d[0] > -12 and d[1] < -40, f"let go under a held key: PER KEY it rings ({d[0]:.0f} dB), SHARED it stops ({d[1]:.0f} dB)")
+x = render([on(1000, 60), off(2000, 60)], 4000, VA, long + [(111, 127)])
+ok(-12 < rel(x) < -1, f"SHARED: the last key rings on ({rel(x):.1f} dB)")
+x = render([on(1000, 60)], 5000, VA, [(73, 90)])
+ok(db(at(x, 1000, 1060)) < db(at(x, 3500, 4500)) - 12, "CRESCENDO fades in")
+
+x = render([on(1000, 60)], 6000, VA | MO)
+ok(db((at(x, 1500, 5900) @ [[.5], [-.5]])) > db(at(x, 1500, 5900)) - 15, "MODULATION is wide")
+for c in (0, 127):
+    x = render([on(1000, 48)], 9000, VA | PH, [(110, c), (95, 60)])
+    e = [db(at(x, t, t + 100)) for t in range(1500, 8800, 100)]
+    ok(max(e) - min(e) > 1 and max(e) < -8, f"PHASER moves, COLOR {c > 0}: {min(e):.1f} .. {max(e):.1f} dB")
+
+two = [48, 52, 55, 60, 64, 67, 72, 76, 79, 84]
+x = render([on(1000 + i, n) for i, n in enumerate(two)], 5000, 0x7F, [(91, 40)])
+p = np.abs(at(x, 1500, 4900))
+ok((p > 16384).mean() < .12, f"ten keys, every stop: {db(at(x, 1500, 4900)):.1f} dB, bent by the clip {100 * (p > 16384).mean():.1f} % of the time")
+one = db(at(render([on(1000, 60)], 3000, VA | VN | MO), 1500, 2900))
+ok(one > -34, f"one key, VIOLA + VIOLIN: {one:.1f} dB")
+x = render([on(1000 + n // 8, n) for n in range(128)] + ["4000 midi 0xB0 123 0"], 16000, 0xFF,
+           [(91, 127), (93, 127), (94, 127), (95, 127), (110, 127), (72, 40)])
+ok(np.abs(x).max() <= 32767 and db(at(x, 14000, 15900)) < -75, f"all 128 notes, every control up: survives, then silent ({db(at(x, 14000, 15900)):.0f} dB)")
+for lo in ("0xE0 0 0", "0xE0 127 127"):
+    x = render([on(1000, 0), on(1000, 127), f"1500 midi {lo}", f"1600 midi 0xB0 1 127"], 4000, 0xFF)
+    ok(np.isfinite(x).all(), f"the lowest and highest note, bend {lo}")
+sys.exit(print("SOME TESTS FAILED") or 1 if fails else print("ENGINE OK"))

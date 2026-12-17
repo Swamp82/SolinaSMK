@@ -1,0 +1,25 @@
+# the panel: a stop, storing a preset (BT held), another preset, the stored one again, knobs, octave, MIDI channel
+1 fader 0 90
+1 fader 1 30
+1 fader 2 40
+1 fader 3 100
+1000 pad 4 100
+1050 pad 4 0
+1200 btndown 11
+1300 pad 12 100
+1350 pad 12 0
+1500 btnup 11
+1700 pad 13 100
+1750 pad 13 0
+2000 pad 12 100
+2050 pad 12 0
+2300 shot
+2400 enc 1 -32
+2600 shot
+2700 btn 5
+2800 btndown 10
+2900 btn 5
+3100 btnup 10
+3150 enc 7 5
+3300 shot
+7500 end

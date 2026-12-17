@@ -1,0 +1,54 @@
+# Strings-37
+
+A 1970s string ensemble, in the spirit of the Solina, as firmware for the **M-VAVE SMK-37 Elite**. Built on
+[Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
+
+**Status: 0.1, not yet tried on a keyboard.** It is tested on a computer only.
+
+## The panel
+
+| Control | What it does |
+| --- | --- |
+| **Top pads** | CONTRABASS, CELLO, VIOLA, VIOLIN, TRUMPET, HORN, MODULATION (the ensemble), PHASER. Bright red: on |
+| **Bottom pads** | 1: phaser COLOR. 2: envelope per key / SHARED. 3-8: presets 1-6 |
+| **Faders** | VOLUME BASS, CRESCENDO (attack), SUSTAIN (release), VOLUME |
+| **Knobs** | K1 master level, K2 TUNE, K3 PHASER RATE, K4 TONE, K5 ensemble DEPTH, K6 ensemble SPEED, K7 REVERB, K8 SPLIT |
+| **BT held + a preset pad** | store the panel in that preset |
+| **OCT- / OCT+** | the keyboard's octave; with GLOBE held: the MIDI channel |
+| **GLOBE** | the processor's highest load since the last press |
+| **Wheels, pedal** | pitch +-2 semitones, vibrato, sustain |
+
+Every key sounds, there is no voice limit. CONTRABASS and CELLO play one note, the lowest key below the split (C4 at
+first). A preset recalls everything but TUNE and VOLUME; a fader takes over again when you move it. The panel and the
+presets are saved by themselves, three seconds after the last sound.
+
+**MIDI (USB):** notes, bend, CC 1 vibrato, 7 volume, 64 pedal, program 1-6 presets; CC 70 bass volume, 73 crescendo,
+72 sustain, 74 tone, 91 reverb, 93 depth, 94 speed, 95 phaser rate; CC 102-109 the eight stops, 110 COLOR, 111 SHARED
+(64 and up: on).
+
+## Install
+
+Custom firmware is at your own risk. **Make a full backup first** with
+[SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `strings37-smk37-elite.fwsc` (from the
+Actions page's latest build, or a release) with it, or with `python3 tools/fm1_install.py FILE`.
+
+The way back: M-VAVE's updater with the Elite's own package. If the keyboard does not start, hold **OCT-** while
+switching it on (USB rescue). The first start clears the settings another firmware stored; the factory calibration is
+never touched. Elites with the newer UC25HQ80 flash chip are supported.
+
+## Build
+
+On Linux: `tools/get_toolchain.sh`, the [AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) (tag
+`AC79NN_SDK_V1.2.1_2023-12-13`) in `~/fw-AC79_AIoT_SDK`, then `BOARD=smk37 MODEL=elite sh build.sh`. GitHub Actions does
+this on every push.
+
+Hear and see it without a keyboard, on any system with a C compiler: `sh tests/run_host.sh` writes
+`build/host/strings37.wav`. On Windows, in Git Bash, after `pip install ziglang numpy pillow`:
+
+```sh
+CC="python -m ziglang cc" TRAP=-fsanitize-trap=undefined sh tests/run_host.sh
+python tests/engine_test.py build/host/strings37.exe
+```
+
+The sound is `firmware/src/str_engine.h`, the panel `strings37.c`, the screen `str_screen.h`. The chip's rules are in
+[docs/RULES.md](docs/RULES.md). Who made what: [LICENSING.md](LICENSING.md).
