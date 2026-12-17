@@ -10,6 +10,7 @@ build/strings37.fwsc, skipped otherwise: Dinghy has no web installer of its own;
 deinterleave against the stock SMK-37 Pro packages (a directory named by SMK_STOCK_DIR, skipped when unset)."""
 import io
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -404,6 +405,12 @@ ok(I.same_keyboard("SMK-37 Elite_016", "SMK-37 Pro_900") and I.same_keyboard("ot
 ok(all(I.PORT_RE.search(n) for n in ("SMK-37 Elite", "MKE-P37", "STARRYKEY-37 PLAY", "Snoop37", "Vox37", "Felucca", "Strings-37",
                                      "X0X FM-1", "FoMni SMK-37", "Makkuro37 Update")),
    "port names: every SMK model and every port firmware probed")
+# our own USB name must pass the filters of the installers out there (1.0's "Strings-37" did not)
+usb_c = (Path(__file__).resolve().parent.parent / "firmware/src/usb.c").read_text(encoding="utf-8")
+desc = re.findall(r"STR2\[\] = \{(\d+), 3, ([^}]*)\}", usb_c)
+names = ["".join(re.findall(r"'(.)', 0", body)) for _, body in desc]
+ok(len(names) == 2 and all(int(n) == 2 + 2 * len(s) for (n, _), s in zip(desc, names)), f"USB names: lengths right {names}")
+ok(all(re.search(r"fm-1|smk|felucca", s, re.I) for s in names), "USB names: known to every installer")
 
 def starrykey():
     """a 21-character identity ("STARRYKEY-37 PLAY_016"): the device's and the package's (as web/fm1pkg.js)"""

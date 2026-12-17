@@ -33,7 +33,8 @@ Custom firmware is at your own risk. **Make a full backup first** with
 [SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `strings37-smk37-elite.fwsc` (from the
 Actions page's latest build, or a release) with it, or with `python3 tools/fm1_install.py FILE`.
 
-The keyboard shows up as the MIDI port "Strings-37".
+The keyboard shows up as the MIDI port "Strings-37 SMK". (1.0 called it "Strings-37", which most installers do not
+recognise: update from 1.0 with `python3 tools/fm1_install.py FILE`.)
 
 The way back: M-VAVE's updater with the Elite's own package. Never write an Uploader backup to the chip as it is: its
 firmware part is decrypted, the chip stores it encrypted. If the keyboard does not start, hold **OCT-** while
