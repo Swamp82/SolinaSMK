@@ -1,0 +1,21 @@
+# < and > (round both ends), FX on, stored in preset 3 and recalled
+1 fader 0 90
+1 fader 1 30
+1 fader 2 40
+1 fader 3 100
+1000 btn 2
+1300 shot
+1500 btn 3
+1800 shot
+2000 btn 3
+2300 btn 14
+2600 shot
+2700 btndown 11
+2800 pad 12 100
+2850 pad 12 0
+3000 btnup 11
+3200 btn 3
+3500 shot
+3700 btn 2
+4000 shot
+8000 end

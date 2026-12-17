@@ -86,6 +86,15 @@ ok(db(at(x, 1000, 1060)) < db(at(x, 3500, 4500)) - 12, "CRESCENDO fades in")
 
 x = render([on(1000, 60)], 6000, VA | MO)
 ok(db((at(x, 1500, 5900) @ [[.5], [-.5]])) > db(at(x, 1500, 5900)) - 15, "MODULATION is wide")
+side = lambda x: db(x @ [[.5], [-.5]]) - db(x @ [[.5], [.5]])
+std, vin = (at(render([on(1000, n) for n in (48, 55, 60, 64)], 12000, VA | VN | MO, [(112, v)]), 1500, 11900) for v in (0, 127))
+ok(abs(db(vin) - db(std)) < 1.5 and side(vin) > side(std) + 1, f"VINTAGE: as loud ({db(vin) - db(std):+.1f} dB), wider (side {side(std):.1f} -> {side(vin):.1f} dB)")
+x = render([on(1000, 72), "2000 midi 0xB0 112 127", "3000 midi 0xB0 112 0"], 4000, VA | MO)
+hp = lambda a, b: np.abs(np.diff(at(x, a, b).mean(1), 2)).max()
+ok(max(hp(1990, 2060), hp(2990, 3060)) < 1.5 * hp(1500, 1950), "VINTAGE on and off without a click")
+for v in (0, 127):
+    x = render([on(1000, 60)], 9000, VA | MO, [(112, v), (93, 127), (94, 127)])
+    ok(db(at(x, 1500, 8900)) < -10 and db(at(x, 1500, 8900)) > -40, f"DEPTH and SPEED at the top, VINTAGE {v > 0}: {db(at(x, 1500, 8900)):.1f} dB")
 for c in (0, 127):
     x = render([on(1000, 48)], 9000, VA | PH, [(110, c), (95, 60)])
     e = [db(at(x, t, t + 100)) for t in range(1500, 8800, 100)]
@@ -98,7 +107,7 @@ ok((p > 16384).mean() < .12, f"ten keys, every stop: {db(at(x, 1500, 4900)):.1f}
 one = db(at(render([on(1000, 60)], 3000, VA | VN | MO), 1500, 2900))
 ok(one > -34, f"one key, VIOLA + VIOLIN: {one:.1f} dB")
 x = render([on(1000 + n // 8, n) for n in range(128)] + ["4000 midi 0xB0 123 0"], 16000, 0xFF,
-           [(91, 127), (93, 127), (94, 127), (95, 127), (110, 127), (72, 40)])
+           [(91, 127), (93, 127), (94, 127), (95, 127), (110, 127), (112, 127), (72, 40)])
 ok(np.abs(x).max() <= 32767 and db(at(x, 14000, 15900)) < -75, f"all 128 notes, every control up: survives, then silent ({db(at(x, 14000, 15900)):.0f} dB)")
 for lo in ("0xE0 0 0", "0xE0 127 127"):
     x = render([on(1000, 0), on(1000, 127), f"1500 midi {lo}", f"1600 midi 0xB0 1 127"], 4000, 0xFF)

@@ -9,6 +9,7 @@
  *   bass         one note, the lowest key held below the split: CONTRABASS (16') and CELLO (8'), their own volume
  *   envelope     CRESCENDO (attack) and SUSTAIN (release), per key, or one for the whole keyboard (SHARED)
  *   ensemble     one delay line, three taps, each swept by a slow and a fast sine, the taps 120 degrees apart
+ *                VINTAGE: six taps, two sets of three against each other, deeper, darker, wide apart
  *   phaser       four all-pass stages; COLOR adds feedback and a wider sweep
  *   then         a room reverb, VOLUME, a soft clip
  *
@@ -20,7 +21,7 @@ enum { ST_CBASS, ST_CELLO, ST_VIOLA, ST_VIOLIN, ST_TRUMPET, ST_HORN, ST_MOD, ST_
 
 /* what the panel sets (one writer, the main loop; 0..127 unless said) */
 static volatile struct {
-    uint8_t stops, color, shared;
+    uint8_t stops, color, shared, vintage;
     uint8_t vol_bass, cresc, sustain, vol;
     uint8_t rate, tone, depth, speed, reverb;
     uint8_t split;                              /* the bass plays below this note */
@@ -202,7 +203,7 @@ static const int16_t AP[17] = {-32075, -31910, -31705, -31454, -31143, -30762, -
 /* ---- the ensemble */
 #define ELEN 1024u
 static int32_t eline[ELEN] __attribute__((section(".pool")));
-static struct { uint32_t w, slow, fast; int32_t d[3], lp, mix, ready; } ens;
+static struct { uint32_t w, slow, fast, slow2; int32_t d[9], lp, mix, ready, vin, vl, vr; } ens;   /* d: 0..2 the ensemble, 3..8 VINTAGE */
 static struct { uint32_t lfo; int32_t z[2][4], fb[2], mix, a, fbk; } phs;
 
 static inline int32_t tap(int32_t dq12)         /* the line dq12 / 4096 samples ago: a cubic through four samples */
@@ -233,7 +234,7 @@ static int32_t dc[2];                           /* what stands still at the outp
 
 static void eng_block(int32_t *out, int32_t bend)   /* CTL frames, L R L R, added */
 {
-    int32_t b8[CTL], b4[CTL], st_tgt[6], tone, mod_on, phs_on, gain, wet, a_to, fb_to, dd[3], da;
+    int32_t b8[CTL], b4[CTL], st_tgt[6], tone, mod_on, phs_on, gain, wet, a_to, fb_to, dd[9], da;
     uint32_t i, k, scale, binc, brv, brv2, stops = eng.stops;
     static uint32_t vib;
     for (i = 0; i < CTL; i++) b8[i] = b4[i] = 0;
@@ -262,10 +263,14 @@ static void eng_block(int32_t *out, int32_t bend)   /* CTL frames, L R L R, adde
         int32_t dep = (int32_t)eng.depth * 512;                       /* 64: 32768 */
         ens.slow += (uint32_t)((1870000ull * sp) >> 16);              /* 0.6 Hz */
         ens.fast += (uint32_t)((18700000ull * sp) >> 16);             /* 6 Hz */
-        for (k = 0; k < 3u; k++) {
-            uint32_t off = k * 0x55555555u;
-            int32_t t = sine(ens.slow + off) * 8 + ((sine(ens.fast + off) * 9) >> 4);   /* samples x 4096: 64, 4.5 */
-            t = (220 << 12) + (int32_t)(((int64_t)t * dep) >> 15);
+        ens.slow2 += (uint32_t)((1290000ull * sp) >> 16);             /* 0.41 Hz */
+        for (k = 0; k < 9u; k++) {
+            uint32_t off = k * 0x55555555u;                           /* (three of them: a whole turn) */
+            int32_t t, mid = 220;
+            if (k < 3u) t = sine(ens.slow + off) * 8 + ((sine(ens.fast + off) * 9) >> 4);   /* samples x 4096: 64, 4.5 */
+            else if (k < 6u) { t = sine(ens.slow + off) * 12 + sine(ens.fast + off); mid = 330; }                /* 96, 8 */
+            else { t = sine(0u - ens.slow2 - off) * 10 + sine(0u - ens.fast + off); mid = 520; }                 /* 80, 8 */
+            t = (mid << 12) + (int32_t)(((int64_t)t * dep) >> 15);
             if (!ens.ready) ens.d[k] = t;
             dd[k] = (t - ens.d[k]) / (int32_t)CTL;
         }
@@ -289,7 +294,7 @@ static void eng_block(int32_t *out, int32_t bend)   /* CTL frames, L R L R, adde
     gain = mulq(mulq(gain, midi_vol_q15()), chord_gain());
 
     for (i = 0; i < CTL; i++) {
-        int32_t up, lowv, x, l, r, s16, s8, q, t[3];
+        int32_t up, lowv, x, l, r, s16, s8, q, t[6];
         for (k = 0; k < 6u; k++) flt.g[k] += (st_tgt[k] - flt.g[k]) >> 7;
         /* VIOLA: the 8' saw, thinned below, rounded above */
         q = b8[i];
@@ -319,11 +324,24 @@ static void eng_block(int32_t *out, int32_t bend)   /* CTL frames, L R L R, adde
         /* MODULATION: the strings through the three taps; the bass stays in the middle, dry */
         ens.lp += mulq(x - ens.lp, 24885);
         eline[ens.w & (ELEN - 1u)] = ens.lp;
-        for (k = 0; k < 3u; k++) { ens.d[k] += dd[k]; t[k] = tap(ens.d[k]); }
+        for (k = 0; k < 9u; k++) ens.d[k] += dd[k];
+        ens.vin = clampi(ens.vin + (eng.vintage ? 32 : -32), 0, 32768);   /* from one to the other in 23 ms */
+        l = r = 0;
+        if (ens.vin < 32768) {
+            for (k = 0; k < 3u; k++) t[k] = tap(ens.d[k]);
+            l = mulq(t[0], 16400) + mulq(t[1], 11500) + mulq(t[2], 4900);
+            r = mulq(t[2], 16400) + mulq(t[1], 11500) + mulq(t[0], 4900);
+        }
+        if (ens.vin) {
+            int32_t vl, vr;
+            for (k = 0; k < 6u; k++) t[k] = tap(ens.d[3u + k]);
+            vl = mulq(t[0], 15500) + mulq(t[1], 7500) + mulq(t[3], 13000) + mulq(t[4], 5500);
+            vr = mulq(t[2], 15500) + mulq(t[1], 7500) + mulq(t[5], 13000) + mulq(t[4], 5500);
+            ens.vl += mulq(vl - ens.vl, 19000); ens.vr += mulq(vr - ens.vr, 19000);   /* ~6 kHz, as through old delay chips */
+            l += mulq(ens.vl - l, ens.vin); r += mulq(ens.vr - r, ens.vin);
+        }
         ens.w++;
         ens.mix += (mod_on - ens.mix) >> 8;
-        l = mulq(t[0], 16400) + mulq(t[1], 11500) + mulq(t[2], 4900);
-        r = mulq(t[2], 16400) + mulq(t[1], 11500) + mulq(t[0], 4900);
         q = mulq(x, 20000);
         l = q + mulq(l - q, ens.mix) + flt.t2 * 2;
         r = q + mulq(r - q, ens.mix) + flt.t2 * 2;

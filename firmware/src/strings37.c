@@ -7,6 +7,8 @@
  *   bottom pads   COLOR  SHARED  and six presets; hold BT (SAVE) + a preset's pad: store the panel there
  *   faders        VOLUME BASS   CRESCENDO   SUSTAIN   VOLUME
  *   knobs         K1 MASTER (platform.c)  K2 TUNE  K3 PHASER RATE  K4 TONE  K5 DEPTH  K6 SPEED  K7 REVERB  K8 SPLIT
+ *   < >           the preset before, the next one
+ *   FX            VINTAGE: a deeper, wider ensemble (lit: on)
  *   OCT- OCT+     the keyboard's octave        GLOBE held + OCT- / OCT+: the MIDI channel
  *   GLOBE         the audio interrupt's highest load since the last press, in %
  *   wheels        pitch +-2 semitones, vibrato
@@ -62,7 +64,8 @@ static const char *const P_NAME[NPARAM] = {"VOLUME BASS", "CRESCENDO", "SUSTAIN"
                                            "TONE", "ENS DEPTH", "ENS SPEED", "REVERB", "SPLIT"};
 static const char *const STOP_NAME[8] = {"CONTRABASS", "CELLO", "VIOLA", "VIOLIN", "TRUMPET", "HORN", "MODULATION", "PHASER"};
 #define NPRESET 6u
-typedef struct { uint8_t stops, color, shared, p[NPARAM]; } panel_t;   /* (a preset's TUNE and VOLUME are not used) */
+enum { F_COLOR = 1, F_VINTAGE = 2 };            /* flags (1.0: COLOR alone, 0 or 1) */
+typedef struct { uint8_t stops, flags, shared, p[NPARAM]; } panel_t;   /* (a preset's TUNE and VOLUME are not used) */
 #define S(x) (1u << ST_##x)
 static const panel_t FACTORY[NPRESET] = {       /* BASS CRE SUS VOL TUN RAT TON DEP SPD REV SPL */
     {S(VIOLA) | S(VIOLIN) | S(MOD), 0, 0,                        {90, 45, 80, 100, 64, 30, 100, 64, 64, 30, 60}},
@@ -89,7 +92,7 @@ static void say(const char *t) { touched = 100; touch_text = t; touch_n++; }
 static void panel_apply(void)                   /* the panel -> the engine */
 {
     const panel_t *n = &set.now;
-    eng.stops = n->stops; eng.color = n->color; eng.shared = n->shared;
+    eng.stops = n->stops; eng.color = n->flags & F_COLOR; eng.vintage = n->flags & F_VINTAGE; eng.shared = n->shared;
     eng.vol_bass = n->p[P_BASS]; eng.cresc = n->p[P_CRESC]; eng.sustain = n->p[P_SUST]; eng.vol = n->p[P_VOL];
     eng.rate = n->p[P_RATE]; eng.tone = n->p[P_TONE]; eng.depth = n->p[P_DEPTH]; eng.speed = n->p[P_SPEED];
     eng.reverb = n->p[P_REV]; eng.split = n->p[P_SPLIT];
@@ -106,6 +109,15 @@ static void stop_set(uint32_t s, uint32_t on)
     say(STOP_NAME[s]);
     panel_apply();
 }
+static void flag_set(uint32_t f, uint32_t on, const char *t)
+{
+    if (on) set.now.flags |= (uint8_t)f; else set.now.flags &= (uint8_t)~f;
+    if (f == F_VINTAGE && on) set.now.stops |= 1u << ST_MOD;   /* (it is the ensemble's: without it nothing to hear) */
+    panel_apply();
+    say(t);
+}
+static void color_set(uint32_t on) { flag_set(F_COLOR, on, on ? "COLOR ON" : "COLOR OFF"); }
+static void vintage_set(uint32_t on) { flag_set(F_VINTAGE, on, on ? "VINTAGE ON" : "VINTAGE OFF"); }
 static void preset_load(uint32_t i)
 {
     uint8_t tune = set.now.p[P_TUNE], vol = set.now.p[P_VOL];
@@ -122,8 +134,9 @@ static void preset_load(uint32_t i)
 static void midi_cc(uint32_t n, uint32_t v)
 {
     if (n >= 102u && n <= 109u) stop_set(n - 102u, v >= 64u);   /* the stops, left to right */
-    else if (n == 110u) { set.now.color = v >= 64u; panel_apply(); }
+    else if (n == 110u) color_set(v >= 64u);
     else if (n == 111u) { set.now.shared = v >= 64u; panel_apply(); }
+    else if (n == 112u) vintage_set(v >= 64u);
     else switch (n) {
     case 70: param_set(P_BASS, (int32_t)v); break;
     case 73: param_set(P_CRESC, (int32_t)v); break;
@@ -147,6 +160,7 @@ static void set_load(void)
         set.ver = SET_VER; set.ch = 0; set.oct = 0; set.preset = 0;
     }
     if (set.ch > 16u) set.ch = 0;
+    if (set.preset >= NPRESET) set.preset = 0;
     if (set.oct < -2 || set.oct > 2) set.oct = 0;
     for (k = 0; k < NPARAM; k++) if (set.now.p[k] > 127u) set.now.p[k] = 64;
 }
@@ -171,7 +185,7 @@ static void app_idle(void) { if (idle_ok) midi_poll(1); }
 static void pad_hit(uint32_t pad)
 {
     if (pad < 8u) { stop_set(pad, !(set.now.stops >> pad & 1u)); change(); }
-    else if (pad == 8u) { set.now.color ^= 1u; panel_apply(); say(set.now.color ? "COLOR ON" : "COLOR OFF"); change(); }
+    else if (pad == 8u) { color_set(!(set.now.flags & F_COLOR)); change(); }
     else if (pad == 9u) { set.now.shared ^= 1u; panel_apply(); say(set.now.shared ? "ENV SHARED" : "ENV PER KEY"); change(); }
     else if (fm1_in.buttons >> BTN_SAVE & 1u) {
         set.user[pad - 10u] = set.now;
@@ -186,7 +200,7 @@ static void pads_show(void)
     for (k = 0; k < 8u; k++) {
         if (set.now.stops >> k & 1u) padled_set(k, 160, 6, 0); else padled_set(k, 8, 0, 0);
     }
-    padled_set(8, set.now.color ? 130 : 6, set.now.color ? 60 : 3, 0);
+    padled_set(8, set.now.flags & F_COLOR ? 130 : 6, set.now.flags & F_COLOR ? 60 : 3, 0);
     padled_set(9, set.now.shared ? 130 : 6, set.now.shared ? 60 : 3, 0);
     for (k = 0; k < NPRESET; k++) {
         if (sv) padled_set(10u + k, 0, 90, 0);
@@ -286,6 +300,9 @@ static void app_main(void)
             change();
         }
         (void)rel;
+        if (b & (1u << BTN_LEFT)) preset_load(set.preset ? set.preset - 1u : NPRESET - 1u);   /* (round the ends) */
+        if (b & (1u << BTN_RIGHT)) preset_load(set.preset + 1u < NPRESET ? set.preset + 1u : 0u);
+        if (b & (1u << BTN_FX)) { vintage_set(!(set.now.flags & F_VINTAGE)); change(); }
         if (b & (1u << BTN_GLO)) {
             static char t[16];
             put_i(put(t, "CPU % "), (int32_t)cpu_peak);
@@ -298,6 +315,9 @@ static void app_main(void)
         fm1_led_key(BTN_OCT_UP, set.oct > 0);
         fm1_led_key(BTN_SAVE, fm1_in.buttons >> BTN_SAVE & 1u);
         fm1_led_key(BTN_GLO, fm1_in.buttons >> BTN_GLO & 1u);
+        fm1_led_key(BTN_LEFT, fm1_in.buttons >> BTN_LEFT & 1u);
+        fm1_led_key(BTN_RIGHT, fm1_in.buttons >> BTN_RIGHT & 1u);
+        fm1_led_key(BTN_FX, (set.now.flags & F_VINTAGE) != 0);
         pads_show();
         idle_ok = 1;
         screen_draw();

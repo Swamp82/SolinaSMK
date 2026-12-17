@@ -15,6 +15,8 @@ a big chord held, the processor reached 37 %.
 | **Faders** | VOLUME BASS, CRESCENDO (attack), SUSTAIN (release), VOLUME |
 | **Knobs** | K1 master level, K2 TUNE, K3 PHASER RATE, K4 TONE, K5 ensemble DEPTH, K6 ensemble SPEED, K7 REVERB, K8 SPLIT |
 | **BT held + a preset pad** | store the panel in that preset |
+| **`<` / `>`** | the previous / next preset |
+| **FX** | VINTAGE: a deeper, wider, darker ensemble (lit: on; it switches MODULATION on too). A preset keeps it |
 | **OCT- / OCT+** | the keyboard's octave; with GLOBE held: the MIDI channel |
 | **GLOBE** | the processor's highest load since the last press |
 | **Wheels, pedal** | pitch +-2 semitones, vibrato, sustain |
@@ -24,8 +26,8 @@ first). A preset recalls everything but TUNE and VOLUME; a fader takes over agai
 presets are saved by themselves, three seconds after the last sound.
 
 **MIDI (USB):** notes, bend, CC 1 vibrato, 7 volume, 64 pedal, program 1-6 presets; CC 70 bass volume, 73 crescendo,
-72 sustain, 74 tone, 91 reverb, 93 depth, 94 speed, 95 phaser rate; CC 102-109 the eight stops, 110 COLOR, 111 SHARED
-(64 and up: on).
+72 sustain, 74 tone, 91 reverb, 93 depth, 94 speed, 95 phaser rate; CC 102-109 the eight stops, 110 COLOR, 111 SHARED,
+112 VINTAGE (64 and up: on).
 
 ## Install
 

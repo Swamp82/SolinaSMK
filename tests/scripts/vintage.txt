@@ -1,0 +1,24 @@
+# the same chords, MODULATION as before, then VINTAGE (FX)
+1 fader 0 90
+1 fader 1 45
+1 fader 2 80
+1 fader 3 110
+1000 xkey 0 100
+1000 keys 0x4880
+5000 xkey 0 0
+5000 keys 0x2420
+9000 keys 0
+11500 btn 14
+12000 xkey 0 100
+12000 keys 0x4880
+16000 xkey 0 0
+16000 keys 0x2420
+20000 keys 0
+23000 pad 11 100
+23050 pad 11 0
+23400 btn 14
+24000 xkey 0 100
+24000 keys 0x4884
+30000 xkey 0 0
+30000 keys 0
+33500 end
