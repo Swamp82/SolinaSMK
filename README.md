@@ -3,7 +3,8 @@
 A 1970s string ensemble, in the spirit of the Solina, as firmware for the **M-VAVE SMK-37 Elite**. Built on
 [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
-**Status: 0.1, not yet tried on a keyboard.** It is tested on a computer only.
+**Status: 1.0.** Played on one SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and effect on and
+a big chord held, the processor reached 37 %.
 
 ## The panel
 
@@ -32,7 +33,10 @@ Custom firmware is at your own risk. **Make a full backup first** with
 [SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `strings37-smk37-elite.fwsc` (from the
 Actions page's latest build, or a release) with it, or with `python3 tools/fm1_install.py FILE`.
 
-The way back: M-VAVE's updater with the Elite's own package. If the keyboard does not start, hold **OCT-** while
+The keyboard shows up as the MIDI port "Strings-37".
+
+The way back: M-VAVE's updater with the Elite's own package. Never write an Uploader backup to the chip as it is: its
+firmware part is decrypted, the chip stores it encrypted. If the keyboard does not start, hold **OCT-** while
 switching it on (USB rescue). The first start clears the settings another firmware stored; the factory calibration is
 never touched. Elites with the newer UC25HQ80 flash chip are supported.
 
