@@ -18,6 +18,7 @@ run "the instrument: plays a script, draws its screens" sh tests/run_host.sh
 run "the rhythm machine: its screen, pads and buttons" sh tests/run_host.sh tests/scripts/pops.txt
 run "the three fronts: their faders" sh tests/run_host.sh tests/scripts/pages.txt
 $HCC -DDINGHY_HOST -DAPP_VER="\"test\"" -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/pops_store_test" tests/pops_store_test.c
+run "the lead synth" sh tests/run_host.sh tests/scripts/lead.txt
 run "the rhythm machine: what is kept, faders that wait" "$OUT/pops_store_test"
 run "the engine: tuning, aliasing, bass, envelopes, levels, silence" python3 tests/engine_test.py "$OUT/popstrings.exe"
 

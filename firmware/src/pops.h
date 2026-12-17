@@ -2,13 +2,12 @@
 /* Copyright (C) 2026 Swamp82
  * The rhythm machine beside the strings: the panel of Joakim Eriksson's Mini Pops 7 engine (minipops/, from fm1-dock).
  *
- *   FADER BANK    steps through the fronts: the strings, the rhythm machine, the mixer        SEQ: to this one and back
- *                 (keys, wheels, < >, FX stay with the strings on all; the mixer leaves pads and knobs as they were)
+ *   SEQ           to its screen and back (fronts.h)
  *   PLAY          start, stop (on all)
  *   pads          1-10 the rhythms: one alone, or more together (hold one, press another)
  *                 11-14 presets 1-4 (BT held: store)   15 the A / B lever: the other ten rhythms   16 TAP the tempo
- *   faders        QUIJADA  GUIRO  TAMBOURINE  BALANCE (low - high)      mixer: STRINGS  MINI POPS  and a reverb for each
- *   K2 TEMPO  K3 VOLUME */
+ *   faders        QUIJADA  GUIRO  TAMBOURINE  BALANCE (low - high)
+ *   K2 TEMPO  K3 VOLUME  K4 REVERB */
 #pragma once
 #define MP_HOT
 #include "minipops/mp_engine.c"
@@ -29,10 +28,6 @@ static struct {                                 /* kept in flash: blob 0 */
 } pop;
 static mp_t box;                                /* the engine; the main loop only sets, the audio interrupt renders */
 static uint32_t pop_on, pop_dirty, pop_t, pop_held;   /* pop_held: the rhythm pads under fingers */
-enum { PG_STR, PG_POP, PG_MIX, NPAGE };
-static uint32_t page;                           /* the front that is shown: what the faders do */
-static uint32_t mode;                           /* what the pads and knobs do: 0 the strings, 1 the rhythm machine */
-
 static void pop_apply(void)
 {
     const rhythm_t *r = &pop.now;
@@ -162,47 +157,9 @@ static void pop_knob(uint32_t k, int32_t e)     /* K2 .. K8 = 0 .. 6 */
 {
     if (k == 0) pop_tempo_set((int32_t)pop.now.tempo + e);
     if (k == 1u) { pop.volume = (uint8_t)clampi(pop.volume + 3 * e, 0, 127); pop_say("MINI POPS", pop.volume); pop_change(); }
+    if (k == 2u) { pop.room = (uint8_t)clampi(pop.room + 3 * e, 0, 127); pop_say("POPS REVERB", pop.room); pop_change(); }
 }
 
-/* ---- the faders: what each is on the front that is shown */
-static const char *const FAD_NAME[NPAGE][4] = {{"BASS", "CRESCENDO", "SUSTAIN", "VOLUME"}, {"QUIJADA", "GUIRO", "TAMBOURINE", "BALANCE"},
-                                              {"STRINGS", "MINI POPS", "REVERB", "POPS REVERB"}};
-static uint8_t fad_at[4], fad_on[4];              /* where it stands; 1: it has hold of its value. Another front: it waits until it
-                                                 * meets the value there, so nothing jumps */
-static uint32_t fad_get(uint32_t pg, uint32_t k)
-{
-    if (pg == PG_STR) return set.now.p[k];      /* P_BASS .. P_VOL are faders 1 .. 4 */
-    if (pg == PG_POP) return k < 3u ? pop.now.lev[k] : pop.balance;
-    return k == 0 ? set.now.p[P_VOL] : k == 1u ? pop.volume : k == 2u ? set.now.p[P_REV] : pop.room;
-}
-static void fad_set(uint32_t k, uint32_t v)
-{
-    if (page == PG_STR) { param_set(k, (int32_t)v); return; }
-    if (page == PG_POP) { if (k < 3u) pop.now.lev[k] = (uint8_t)v; else pop.balance = (uint8_t)v; }
-    else if (k == 0) param_set(P_VOL, (int32_t)v);
-    else if (k == 2u) { param_set(P_REV, (int32_t)v); change(); }
-    else if (k == 1u) pop.volume = (uint8_t)v;
-    else pop.room = (uint8_t)v;
-    pop_say(FAD_NAME[page][k], v);
-    if (page == PG_POP || (k & 1u)) pop_change();
-}
-static void fad_move(uint32_t k, uint32_t v)     /* the fader went from fad_at to v */
-{
-    uint32_t c = fad_get(page, k), o = fad_at[k];
-    fad_at[k] = (uint8_t)v;
-    if (!fad_on[k] && (v + 2u < c || v > c + 2u) && (o < c) == (v < c)) return;   /* it has not met it yet */
-    fad_on[k] = 1;
-    fad_set(k, v);
-}
-static void page_to(uint32_t p)
-{
-    uint32_t k;
-    page = p;
-    if (p != PG_MIX) mode = p;
-    for (k = 0; k < 4u; k++) { uint32_t c = fad_get(p, k); fad_on[k] = fad_at[k] + 2u >= c && fad_at[k] <= c + 2u; }
-    pop_held = 0;
-    say("");
-}
 static uint32_t pop_beat(void)                  /* 1 during the first step of a beat */
 {
     uint32_t s = box.steps, div = box.div ? box.div : 2u;

@@ -21,16 +21,17 @@ effect on, the drums running and a big chord held, the processor reached 44 % (b
 | **GLOBE** | the processor's highest load since the last press |
 | **Wheels, pedal** | pitch +-2 semitones, vibrato, sustain |
 
-### The three screens
+### The four screens
 
-**FADER BANK** steps through them: the strings, the Mini Pops, the mixer. What you play (keys, wheels, `<` `>`, FX) stays
-with the strings on all three.
+**FADER BANK** steps through them: the strings, the Mini Pops, the lead synth, the mixer. `<` `>` and FX stay with
+the strings on all four.
 
 | Faders | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
 | **Popstrings** | VOLUME BASS | CRESCENDO | SUSTAIN | VOLUME |
 | **Mini Pops** | QUIJADA | GUIRO | TAMBOURINE | BALANCE (low - high) |
-| **Mixer** | STRINGS | MINI POPS | strings' REVERB | Mini Pops' REVERB |
+| **Lead** | CUTOFF | RESONANCE | GLIDE | ECHO |
+| **Mixer** | STRINGS | MINI POPS | strings' REVERB | LEAD |
 
 On another screen a fader waits until it meets the value there, so nothing jumps; a blue line shows where it stands.
 
@@ -46,7 +47,23 @@ Joakim Eriksson's Korg Mini Pops 7 engine from [fm1-dock](https://github.com/joa
 | **Pads 11-14** | rhythm presets 1-4, with tempo, quijada, guiro and tambourine (BT held: store) |
 | **Pad 15** | A / B: the other ten rhythms |
 | **Pad 16** | TAP the tempo; it blinks on the beat |
-| **Knobs** | K2 TEMPO, K3 volume |
+| **Knobs** | K2 TEMPO, K3 volume, K4 reverb |
+
+### The lead synth
+
+One note over the strings: two oscillators, noise, a 24 dB filter, glide, and a tape echo in time with the Mini Pops.
+Off until you pick a sound; then the keyboard is split.
+
+| Control | What it does |
+| --- | --- |
+| **Pads 1-8** | SOLO LEAD, WHISTLE, HOLLOW, BASS, FIFTHS, SWEEP, BUBBLES, LASER |
+| **Pad 9** | WIND: wind and waves, on / off |
+| **Pad 10** | the echo's time: 1/8, 1/8 dotted, 1/4, triplet |
+| **Pads 11-14** | your own sounds (BT held: store) |
+| **Pad 15** | the keys: SPLIT (lead from the split up), LAYER (strings and lead, the highest key leads), LEAD ALONE, LEAD OFF |
+| **Pad 16** | TAP the tempo |
+| **Knobs** | K2 the echo's REPEATS, K3 VOLUME, K4 ENVELOPE, K5 ATTACK, K6 RELEASE, K7 VIBRATO, K8 SPLIT |
+| **Wheels** | bend and vibrato go to the lead while it is on |
 
 The mixer leaves the pads and knobs as they were on the screen before it.
 

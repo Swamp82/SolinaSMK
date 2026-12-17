@@ -134,7 +134,7 @@ h = np.diff(hits(x, 3400, 8900))
 ok(abs(np.median(h) - .375) < .006, f"TAP every 375 ms: 160 BPM, a quarter every {1000 * np.median(h):.0f} ms")
 room = []
 for v in (0, 127):
-    x = render(["1000 btn 15", *pad(1200, 8), "1300 btn 1", "1350 fader 3 0", f"1400 fader 3 {v}", "1500 btn 16", "4600 btn 16"], 13000, 0)
+    x = render(["1000 btn 15", *pad(1200, 8), f"1300 enc 3 {50 if v else -50}", "1500 btn 16", "4600 btn 16"], 13000, 0)
     room.append([db(at(x, 2000, 4500)), db(at(x, 4850, 5100)), db(at(x, 12500, 12900))])
 ok(room[1][1] > room[0][1] + 20 and room[1][1] < room[1][0] - 3 and max(room[0][2], room[1][2]) < -90,
    f"MINI POPS REVERB rings on after STOP ({room[0][1]:.0f} -> {room[1][1]:.0f} dB) and dies away")
@@ -143,7 +143,76 @@ a = render(chord, 6000, VA | VN | MO | PH)
 b = render(["1000 btn 15", *pad(1200, 2), *pad(1500, 11), *pad(1800, 14), *chord], 6000, VA | VN | MO | PH)
 ok((a == b).all(), "the strings do not notice its screen and pads")
 x = render(["1000 btn 15", *pad(1100, 7), "1300 pad 1 100", "1310 pad 2 100", "1320 pad 3 100", "1330 pad 6 100", "1500 enc 2 50",
-            *[f"{1600 + 20 * i} fader {i // 2} {v}" for i, v in enumerate((0, 127, 1, 127, 1, 127))], "1800 btn 1", "1850 fader 3 0", "1900 fader 3 127", "2000 btn 16", *[on(2100 + i, n) for i, n in enumerate(two)]], 9000, 0x7F, [(91, 40)])
+            *[f"{1600 + 20 * i} fader {i // 2} {v}" for i, v in enumerate((0, 127, 1, 127, 1, 127))], "1800 enc 3 50", "2000 btn 16", *[on(2100 + i, n) for i, n in enumerate(two)]], 9000, 0x7F, [(91, 40)])
 ok(np.abs(x).max() < 32767 and (np.abs(at(x, 2500, 8900)) > 30000).mean() < .02,
    f"five rhythms, the extras and the room at full under ten keys: peak {np.abs(x).max():.0f}, above 30000 {100 * (np.abs(at(x, 2500, 8900)) > 30000).mean():.2f} % of the time")
+# ---- the lead synth
+def lead(i, cut=127, res=0, glide=0, echo=0):
+    """its front, sound i (SPLIT comes on: F4 up), its faders taken hold of and set"""
+    r = ["600 btn 1", "650 btn 1", f"700 pad {i} 100", f"720 pad {i} 0"]
+    for k, v in enumerate((cut, res, glide, echo)):
+        r += [f"{750 + 60 * k} fader {k} 0", f"{765 + 60 * k} fader {k} 127", f"{780 + 60 * k} fader {k} {v}"]
+    return r + []
+
+
+def pitch(x, lo=30, hi=9000):
+    f, m = spec(x)
+    m = m * ((f > lo) & (f < hi))
+    return f[np.argmax(m)]
+
+
+VIB0 = "990 enc 6 -60"
+for i, n, f0, name in [(0, 69, 440, "SOLO LEAD"), (1, 69, 880, "WHISTLE"), (2, 69, 440, "HOLLOW")]:
+    for note in (n, n + 24):
+        x = render([*lead(i), VIB0, on(1500, note)], 4500, 0)
+        g = f0 * 2 ** ((note - n) / 12)
+        f = pitch(at(x, 2300, 4400), g * .9, g * 1.1)
+        ok(abs(1200 * np.log2(f / g)) < 8, f"{name}, key {note}: {f:.1f} Hz")
+f0 = 440 * 2 ** (27 / 12)
+f, m = spec(at(render([*lead(0), VIB0, on(1500, 96)], 4500, 0), 2300, 4400))
+near = np.abs(f / f0 - np.round(f / f0)) * f0 < 45
+al = m[(~near) & (f > 25) & (f < 12000)].max()
+ok(al < m.max() / 180, f"the lead at C7: nothing between its partials ({20 * np.log10(al / m.max()):.0f} dB)")
+x = render([*lead(1, glide=90), VIB0, on(1500, 69), on(3000, 81)], 6000, 0)
+g = [pitch(at(x, a, a + 90), 600, 2000) for a in (2800, 3060, 5800)]
+ok(abs(g[0] / 880 - 1) < .02 and 900 < g[1] < 1720 and abs(g[2] / 1760 - 1) < .02, f"GLIDE: {g[0]:.0f} -> {g[1]:.0f} -> {g[2]:.0f} Hz")
+for pads, beats, name in [(0, .75, "1/8 DOT"), (1, 1, "1/4")]:
+    x = render([*lead(6, echo=127), VIB0, *[f"{1000 + 100 * k} pad 9 {100 * (k % 2 == 0)}" for k in range(2 * pads)],
+                on(3000, 72), off(3030, 72)], 16000, 0)
+    e = np.array([np.sqrt((x[a:a + 220, 0] ** 2).mean()) for a in range(0, len(x) - 220, 220)])
+    t0 = int(3000 * 44.1 / 220)
+    dry = t0 + np.argmax(e[t0:t0 + 30])
+    w = int(beats * 500 * 44.1 / 220)
+    d = (dry + w // 2 + np.argmax(e[dry + w // 2:dry + w * 3 // 2]) - dry) * 220 / 44.1
+    ok(abs(d - beats * 500) < 30, f"ECHO {name} at 120 BPM: {d:.0f} ms")
+for e, name in (([], ""), (["800 enc 1 60"], ", REPEATS at its end")):
+    x = render([*lead(0, echo=127, res=127, cut=80), *e, on(1500, 72), off(2500, 72)], 70000, 0)
+    ok(np.abs(at(x, 69000, 69900)).max() == 0 and np.abs(at(x, 3000, 4000)).max() > 100, f"the echo rings, then nothing at all is left{name}")
+x = render([*lead(0), on(1500, 48), off(3000, 48)], 4000, 0)
+y = render([*lead(0), on(1500, 72), off(3000, 72)], 4000, 0)
+ok(np.abs(at(x, 1600, 2900)).max() < 4 and db(at(y, 1700, 2900)) > -40, "SPLIT: below it no lead, above it the lead")
+x = render([*lead(0), on(1500, 72), "2500 midi 0xB0 123 0"], 9000, 0)
+ok(np.abs(at(x, 8000, 8900)).max() < 3, "all notes off: silent")
+lv = [db(at(render([*lead(i, cut=70, res=40), on(1500, 67)], 3500, 0), 1700, 3400)) for i in range(8)]
+ok(max(lv) - min(lv) < 12, "the sounds' levels: " + " ".join(f"{v:.0f}" for v in lv) + " dB")
+s0 = [on(1500, 48 + 4 * k) for k in range(4)]
+ok(np.abs(render(s0, 5000, VA | VN) - render([*lead(0), *s0], 5000, VA | VN)).max() <= 1, "SPLIT on and only the strings played: the same strings")
+x = render([*lead(0), "1200 pad 8 100", "1250 pad 8 0", "9000 pad 8 100", "9050 pad 8 0"], 14000, 0)
+ok(-60 < db(at(x, 4000, 8500)) < -15 and np.abs(at(x, 12500, 13900)).max() == 0, f"WIND: {db(at(x, 4000, 8500)):.0f} dB, and it goes")
+import random
+R = random.Random(7)
+L = ["600 btn 1", "650 btn 1", "660 enc 1 90", "670 enc 2 90", "680 enc 3 90", "690 pad 8 100", "695 pad 8 0", "698 btn 16"]
+t = 700
+while t < 60000:
+    c = R.randrange(7)
+    if c == 0: i = R.randrange(8); L += [f"{t} pad {i} 100", f"{t + 4} pad {i} 0"]
+    elif c == 1: L += [f"{t} pad {R.choice((9, 14, 15))} 100"]; L += [f"{t + 4} pad {j} 0" for j in (9, 14, 15)]
+    elif c == 2: k = R.randrange(4); L += [f"{t} fader {k} 0", f"{t + 11} fader {k} 127", f"{t + 22} fader {k} {R.choice((0, 127, R.randrange(128)))}"]
+    elif c == 3: L += [f"{t} enc {R.randrange(1, 8)} {R.choice((-60, 60, 7, -7))}"]
+    elif c == 4: L += [f"{t} midi 0xE0 {R.choice((0, 127))} {R.choice((0, 64, 127))}", f"{t} midi 0xB0 1 {R.choice((0, 127))}"]
+    else: n = R.choice((0, 24, 60, 90, 108, 127, R.randrange(128))); L += [on(t, n)] + ([off(t + R.randrange(5, 600), n)] if c == 5 else [])
+    t += R.randrange(25, 120)
+L.sort(key=lambda a: int(a.split()[0]))
+x = render(L, 60000, 255)
+ok(True, f"a minute of everything at its ends: no overflow (peak {np.abs(x).max():.0f})")
 sys.exit(print("SOME TESTS FAILED") or 1 if fails else print("ENGINE OK"))

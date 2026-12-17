@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 Swamp82
  * Popstrings - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
  * sliders, what was touched last in big letters, the octave / split / channel below. FADER BANK slides the next front
- * in from the side: the rhythm machine, the mixer. Redraws only what changed. */
+ * in from the side: the rhythm machine, the lead, the mixer. Redraws only what changed. */
 #pragma once
 #include "str_logo.h"
 #define C_RED RGB(206, 24, 44)
@@ -37,10 +37,12 @@ static void draw_wood(uint32_t x)               /* an end: WOOD wide, with its g
         lcd_fill(x + i, 0, 1, 240, i % 3u == 1u ? RGB(128, 70, 34) : i % 3u == 2u ? RGB(158, 92, 46) : RGB(144, 80, 40));
 }
 static uint32_t scr_page, scr_part, scr_slide, scr_fwd;  /* the front that is shown; its fixed parts still to draw; the slide: pixels gone + 1 */
+static void lead_fresh(void);
 static void screen_fresh(void)                  /* nothing is on the screen: draw every part again */
 {
     scr_stops = scr_touch = scr_status = pop_keys = pop_lamp = pop_info = ~0u;
     scr_sl[0] = scr_sl[1] = scr_sl[2] = scr_sl[3] = ~0u;
+    lead_fresh();
     scr_part = 0;
 }
 static void screen_init(void)
@@ -93,27 +95,21 @@ static void draw_slider(uint32_t i, uint32_t st, uint32_t y)   /* two rows of tw
 }
 static void draw_mixer(uint32_t i, uint32_t st)   /* four upright ones, as on a desk */
 {
-    static const char *const N[4][2] = {{"STRINGS", ""}, {"MINI", "POPS"}, {"STRINGS", "REVERB"}, {"POPS", "REVERB"}};
+    static const char *const N[4][2] = {{"STRINGS", ""}, {"MINI", "POPS"}, {"STRINGS", "REVERB"}, {"LEAD", ""}};
     int32_t v = (int32_t)(st & 255u), y = 106 - v * 102 / 127, g = (int32_t)(st >> 8), k;
+    static const uint16_t C[4][2] = {{C_REDD, C_RED}, {RGB(96, 62, 14), RGB(230, 150, 30)}, {C_REDD, C_RED}, {RGB(8, 70, 66), RGB(20, 176, 160)}};
     char s[8];
     cv_begin(56, 166, C_BLACK);
     for (k = 0; k <= 10; k++) cv_rect(8, 13 + k * 102 / 10, k % 5 ? 6 : 10, 1, C_SLOT);
     cv_rect(26, 6, 4, 116, C_SLOT);
-    cv_rect(16, y, 24, 18, i & 1u ? RGB(96, 62, 14) : C_REDD);
-    cv_rect(17, y + 1, 22, 15, i & 1u ? RGB(230, 150, 30) : C_RED);
+    cv_rect(16, y, 24, 18, C[i][0]);
+    cv_rect(17, y + 1, 22, 15, C[i][1]);
     cv_rect(17, y + 8, 22, 2, C_CREAM);
     if (g <= 127) cv_rect(12, 114 - g * 102 / 127, 32, 2, C_WAIT);
     put_i(s, (v * 100 + 63) / 127);
     cv_text((56 - text_w(&FONT_S, s)) / 2, 126, &FONT_S, s, C_CREAM);
     for (k = 0; k < 2; k++) cv_text((56 - text_w(&FONT_S, N[i][k])) / 2, 142 + 12 * k, &FONT_S, N[i][k], C_LABEL);
     cv_blit(WOOD + 56 * i, 46);
-}
-
-static char *put_note(char *p, uint32_t n)
-{
-    static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    p = put(p, NAME[n % 12u]);
-    return put_i(p, (int32_t)(n / 12u) - 1);
 }
 
 static void touch_str(char *s)                  /* what was touched last, at most 31 letters */
@@ -151,23 +147,27 @@ static void draw_big(const char *s, uint32_t y)
 /* ---- the rhythm machine's front: its pads as they lie under the fingers */
 static const char *const POP_SHORT[20] = {"WLZ", "SMB", "MMB", "RMB", "TNG", "BOS", "RK1", "RK3", "MR2", "SWG",
                                           "JWZ", "MRG", "CHA", "BEG", "HAB", "SLR", "RK2", "RK4", "MR6", "LSW"};
+static void draw_cell(uint32_t i, uint32_t on, const char *t, uint16_t c, uint16_t d, uint32_t bright)   /* a pad and its name */
+{
+    int32_t x = (int32_t)i * 28;
+    cv_rect(x + 2, 0, 24, 16, C_SLOT);
+    cv_rect(x + 3, 1, 22, 14, on ? c : d);
+    cv_text(x + (28 - text_w(&FONT_S, t)) / 2, 17, &FONT_S, t, on || bright ? C_CREAM : C_LABEL);
+}
+static const char *const P_ABBR[4] = {"P1", "P2", "P3", "P4"};
 static void draw_pop_row(uint32_t row)
 {
     uint32_t i;
     cv_begin(224, 33, C_BLACK);
     for (i = 0; i < 8u; i++) {
         uint32_t k = 8u * row + i, on;
-        int32_t x = (int32_t)i * 28;
-        char s[4];
-        const char *t = s;
+        const char *t;
         uint16_t c, d;
         if (k < MP_KEYS) { on = pop.now.keys >> k & 1u; t = POP_SHORT[k + (pop.now.section ? 10u : 0u)]; c = RGB(255, 170, 40); d = RGB(96, 62, 14); }
-        else if (k < MP_KEYS + NPOP) { on = pop.preset == k - MP_KEYS; put(put(s, "P"), k == 10u ? "1" : k == 11u ? "2" : k == 12u ? "3" : "4"); c = C_CREAM; d = RGB(84, 80, 64); }
+        else if (k < MP_KEYS + NPOP) { on = pop.preset == k - MP_KEYS; t = P_ABBR[k - MP_KEYS]; c = C_CREAM; d = RGB(84, 80, 64); }
         else if (k == 14u) { on = pop.now.section; t = on ? "B" : "A"; c = RGB(70, 150, 255); d = RGB(24, 50, 96); }
         else { on = 0; t = "TAP"; c = RGB(236, 44, 60); d = C_REDD; }
-        cv_rect(x + 2, 0, 24, 16, C_SLOT);
-        cv_rect(x + 3, 1, 22, 14, on ? c : d);
-        cv_text(x + (28 - text_w(&FONT_S, t)) / 2, 17, &FONT_S, t, on || k >= 14u ? C_CREAM : C_LABEL);
+        draw_cell(i, on, t, c, d, k >= 14u);
     }
     cv_blit(WOOD, 44 + 34 * row);
 }
@@ -242,6 +242,50 @@ static void draw_status(void)
     draw_text_box(WOOD, 222, 224, &FONT_S, s, C_LABEL, 1);
 }
 
+/* ---- the lead's front */
+static uint32_t lead_row[2] = {~0u, ~0u}, lead_line = ~0u;
+static void lead_fresh(void) { lead_row[0] = lead_row[1] = lead_line = ~0u; }
+static void draw_lead_row(uint32_t row)
+{
+    static const char *const T[4] = {"8TH", "8.", "QTR", "TRI"}, *const KY[NKEYS] = {"OFF", "SPL", "LAY", "LEA"};
+    uint32_t i;
+    cv_begin(224, 33, C_BLACK);
+    for (i = 0; i < 8u; i++) {
+        if (!row) draw_cell(i, lead.now.sound == i && lead.keys != K_OFF, SOUND[i].abbr, RGB(40, 220, 200), RGB(10, 72, 68), 0);
+        else if (i == 0) draw_cell(i, lead_wind, "WND", RGB(170, 200, 255), RGB(40, 50, 84), 0);
+        else if (i == 1u) draw_cell(i, 0, T[lead.time & 3u], C_LED, RGB(50, 84, 50), 1);
+        else if (i < 6u) draw_cell(i, lead.call == i - 2u, P_ABBR[i - 2u], C_CREAM, RGB(84, 80, 64), 0);
+        else if (i == 6u) draw_cell(i, lead.keys != K_OFF, KY[lead.keys], RGB(70, 150, 255), RGB(24, 50, 96), 1);
+        else draw_cell(i, 0, "TAP", C_RED, C_REDD, 1);
+    }
+    cv_blit(WOOD, 44 + 34 * row);
+}
+static void lead_screen(void)
+{
+    static uint32_t t_touch, shown;
+    uint32_t k = lead.now.sound | (uint32_t)(lead.keys != K_OFF) << 4;
+    char s[40], *p;
+    if (k != lead_row[0]) { lead_row[0] = k; draw_lead_row(0); return; }
+    k = lead_wind | (uint32_t)lead.time << 1 | (uint32_t)lead.call << 4 | (uint32_t)lead.keys << 8;
+    if (k != lead_row[1]) { lead_row[1] = k; draw_lead_row(1); return; }
+    if (touch_n != scr_touch) {
+        scr_touch = touch_n; t_touch = fm1_ms;
+        touch_str(s);
+        shown = s[0] != 0;
+        draw_big(shown ? s : SOUND[lead.now.sound].name, 120);
+        return;
+    }
+    if (shown && fm1_ms - t_touch > 1200u) { shown = 0; draw_big(SOUND[lead.now.sound].name, 120); return; }
+    for (k = 0; k < 4u; k++)
+        if (fad_state(k) != scr_sl[k]) { scr_sl[k] = fad_state(k); draw_slider(k, scr_sl[k], 157); return; }
+    k = pop.now.tempo | (uint32_t)lead.keys << 8 | (uint32_t)lead.split << 12;
+    if (k == lead_line) return;
+    lead_line = k;
+    p = put(put_i(s, pop.now.tempo), " BPM   ");
+    if (lead.keys == K_SPLIT) { p = put(p, "LEAD>"); put_note(p, lead.split); }
+    else put(p, lead.keys == K_OFF ? "PICK A SOUND" : lead.keys == K_LAYER ? "STRINGS + LEAD" : "LEAD ALONE");
+    draw_text_box(WOOD, 224, 224, &FONT_S, s, C_LABEL, 1);
+}
 static void mix_screen(void)
 {
     uint32_t k;
@@ -258,11 +302,12 @@ static void screen_draw(void)                   /* at most one part a pass: the 
     if (scr_slide) { slide_step(); return; }
     if (!scr_part) {
         scr_part = 1;
-        draw_logo(scr_page == PG_STR ? &LOGO_STR : scr_page == PG_POP ? &LOGO_POP : &LOGO_MIX, 3);
+        draw_logo(scr_page == PG_STR ? &LOGO_STR : scr_page == PG_POP ? &LOGO_POP : scr_page == PG_LEAD ? &LOGO_LEAD : &LOGO_MIX, 3);
         if (!scr_page) draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
         return;
     }
     if (scr_page == PG_POP) { pop_screen(); return; }
+    if (scr_page == PG_LEAD) { lead_screen(); return; }
     if (scr_page == PG_MIX) { mix_screen(); return; }
     if (set.now.stops != scr_stops) { scr_stops = set.now.stops; draw_stops(scr_stops); return; }
     for (k = 0; k < 4u; k++)

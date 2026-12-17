@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82 - the rhythm machine's kept settings: version 1's presets in version 2; nothing kept: the factory's;
- * the faders wait for their value on another front */
+ * the faders wait for their value on another front; the lead's keys */
 #define main host_main
 #include "../firmware/src/popstrings.c"
 #undef main
@@ -29,5 +29,14 @@ int main(void)
     page_to(PG_STR); fad_move(1, 97); ok(set.now.p[P_CRESC] == 100 || set.now.p[P_CRESC] == 97, "back on the strings");
     fad_at[0] = 127; pop.now.lev[0] = 0; page_to(PG_POP); fad_move(0, 1); fad_move(0, 0); fad_move(0, 64);
     ok(pop.now.lev[0] == 64, "down to 0 and up: quijada");
+    lead_load();
+    ok(lead.keys == K_OFF && lead.volume == 96 && lead_on(60) && !lk_n, "the lead: off until a sound is picked");
+    lead_pad(0);
+    ok(lead.keys == K_SPLIT && lead_on(60) && !lead_on(72) && l_gate && l_note == 72, "SPLIT: the key goes to one of them");
+    lead_on(76); lead_off(76); ok(l_note == 72 && l_gate, "let go: back to the key still held");
+    lead_off(72); ok(!l_gate, "... none held");
+    lead_keys(K_LAYER); lead_on(72); ok(lead_on(60) == 1 && l_note == 72, "LAYER: the highest leads, the strings have all"); lead_silent();
+    lead.now.p[L_CUT] = 11; lead.split = 70; lead_save(); lead.now.p[L_CUT] = 0; lead.split = 1; lead_load();
+    ok(lead.now.p[L_CUT] == 11 && lead.split == 70 && lead.keys == K_LAYER, "the lead comes back as it was");
     return bad ? 1 : 0;
 }
