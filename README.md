@@ -21,6 +21,23 @@ a big chord held, the processor reached 37 %.
 | **GLOBE** | the processor's highest load since the last press |
 | **Wheels, pedal** | pitch +-2 semitones, vibrato, sustain |
 
+### The rhythm machine
+
+**SEQ** slides to a second screen, the Mini Pops: Joakim Eriksson's Korg Mini Pops 7 engine from
+[fm1-dock](https://github.com/joakimeriksson/fm1-dock). The keys, faders, wheels, `<` `>` and FX stay with the strings.
+
+| Control | What it does there |
+| --- | --- |
+| **PLAY** | start / stop (on both screens) |
+| **Pads 1-10** | the rhythms. Hold one and press another: both together |
+| **Pads 11-14** | rhythm presets 1-4, with their tempo (BT held: store) |
+| **Pad 15** | A / B: the other ten rhythms |
+| **Pad 16** | TAP the tempo; it blinks on the beat |
+| **ARP, NOTE REPEAT, SCALE** | tambourine, guiro, quijada |
+| **Knobs** | K2 TEMPO, K3 volume, K4 balance (low - high), K5 level of the three extras |
+
+### More
+
 Every key sounds, there is no voice limit. CONTRABASS and CELLO play one note, the lowest key below the split (C4 at
 first). A preset recalls everything but TUNE and VOLUME; a fader takes over again when you move it. The panel and the
 presets are saved by themselves, three seconds after the last sound.

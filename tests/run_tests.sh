@@ -15,6 +15,7 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 [ -f "$APP" ] || { echo "run BOARD=smk37 MODEL=elite sh build.sh first"; exit 1; }
 
 run "the instrument: plays a script, draws its screens" sh tests/run_host.sh
+run "the rhythm machine: its screen, pads and buttons" sh tests/run_host.sh tests/scripts/pops.txt
 run "the engine: tuning, aliasing, bass, envelopes, levels, silence" python3 tests/engine_test.py "$OUT/strings37.exe"
 
 $HCC -Ifirmware/hal -o "$OUT/smk_flash_test" tests/smk_flash_test.c

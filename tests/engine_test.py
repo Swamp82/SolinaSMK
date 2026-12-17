@@ -112,4 +112,32 @@ ok(np.abs(x).max() <= 32767 and db(at(x, 14000, 15900)) < -75, f"all 128 notes, 
 for lo in ("0xE0 0 0", "0xE0 127 127"):
     x = render([on(1000, 0), on(1000, 127), f"1500 midi {lo}", f"1600 midi 0xB0 1 127"], 4000, 0xFF)
     ok(np.isfinite(x).all(), f"the lowest and highest note, bend {lo}")
+
+# ---- the rhythm machine (pops.h; SEQ 15, PLAY 16; its pads: 0-9 the rhythms, 14 A / B, 15 TAP)
+pad = lambda t, n: [f"{t} pad {n} 100", f"{t + 40} pad {n} 0"]
+
+
+def hits(x, a, b, lo=2500):
+    """the times something is struck: the level of 5 ms jumps up"""
+    y = at(x, a, b).mean(1)
+    e = np.sqrt((y[:len(y) // 220 * 220].reshape(-1, 220) ** 2).mean(1))
+    out = [i for i in range(2, len(e)) if e[i] > 2 * e[i - 2] and e[i] > e.max() * .12]
+    return [i * 220 / 44100 for j, i in enumerate(out) if j == 0 or i - out[j - 1] > 6]
+
+
+x = render(["1000 btn 15", *pad(1200, 8), "1500 btn 16", "9500 btn 16"], 12000, 0)   # March 2/4: a hit every quarter
+h = np.diff(hits(x, 1400, 9400))
+ok(len(h) > 12 and abs(np.median(h) - .5) < .006, f"rhythm: a quarter every {1000 * np.median(h):.0f} ms at 120 BPM ({len(h) + 1} hits)")
+ok(db(at(x, 2000, 9000)) > -35 and db(at(x, 11500, 11900)) < -90, f"PLAY starts and stops it: {db(at(x, 2000, 9000)):.1f} dB, then silence")
+x = render(["1000 btn 15", *pad(1200, 8), *[p for t in (1500, 1875, 2250, 2625, 3000) for p in pad(t, 15)], "3500 btn 16"], 9000, 0)
+h = np.diff(hits(x, 3400, 8900))
+ok(abs(np.median(h) - .375) < .006, f"TAP every 375 ms: 160 BPM, a quarter every {1000 * np.median(h):.0f} ms")
+chord = [on(3000, n) for n in (48, 60, 64, 67)]
+a = render(chord, 6000, VA | VN | MO | PH)
+b = render(["1000 btn 15", *pad(1200, 2), *pad(1500, 11), *pad(1800, 14), *chord], 6000, VA | VN | MO | PH)
+ok((a == b).all(), "the strings do not notice its screen and pads")
+x = render(["1000 btn 15", *pad(1100, 7), "1300 pad 1 100", "1310 pad 2 100", "1320 pad 3 100", "1330 pad 6 100", "1500 enc 2 50", "1600 enc 4 50",
+            "1700 btn 6", "1750 btn 7", "1800 btn 8", "2000 btn 16", *[on(2100 + i, n) for i, n in enumerate(two)]], 9000, 0x7F, [(91, 40)])
+ok(np.abs(x).max() < 32767 and (np.abs(at(x, 2500, 8900)) > 30000).mean() < .02,
+   f"five rhythms at full volume under ten keys: peak {np.abs(x).max():.0f}, above 30000 {100 * (np.abs(at(x, 2500, 8900)) > 30000).mean():.2f} % of the time")
 sys.exit(print("SOME TESTS FAILED") or 1 if fails else print("ENGINE OK"))

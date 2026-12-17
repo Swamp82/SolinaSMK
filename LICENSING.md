@@ -18,6 +18,9 @@ complete source under the same licence too.
 | Strings-37: `firmware/src/strings37.c`, `str_engine.h`, `str_screen.h`, `tests/engine_test.py`, `tests/scripts/`, `tools/host_check.py`; the UC25HQ80 flash id in `fm1_flash_map.h` | Copyright (C) 2026 Swamp82, written with Claude |
 | The idea of the divide-down engine's shape (twelve masters, the octaves by shifts) and of three taps under two three-phase sines | also in [Rick Wright](https://github.com/Swamp82/rick-wright-smk-37)'s STRINGS engine by Rodrigo Albano (GPL-3.0), read before this one was written; no code taken |
 
+| The rhythm machine's engine `firmware/src/minipops/` (one line added: its balance filter comes to rest; from [fm1-dock](https://github.com/joakimeriksson/fm1-dock) 999d5fa, `modules/minipops/`); its tables come from his web engine, built from the Korg SR-95 service manual's levels and fitted to recordings | Copyright (C) 2026 Joakim Eriksson, GPL-3.0-only |
+| Its panel `firmware/src/pops.h` | Copyright (C) 2026 Swamp82, written with Claude |
+
 ## Third-party material
 
 | What | Licence | Where |
@@ -29,5 +32,5 @@ complete source under the same licence too.
 ## Trademarks
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"
-belong to their owners. "Solina", "Eminent", "ARP" and "Behringer" belong to
+belong to their owners. "Solina", "Eminent", "ARP", "Behringer", "Korg" and "Mini Pops" belong to
 theirs, and are used only to say what the sound is after. Strings-37 is not made or endorsed by any of them.

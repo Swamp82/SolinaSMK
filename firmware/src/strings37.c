@@ -9,6 +9,7 @@
  *   knobs         K1 MASTER (platform.c)  K2 TUNE  K3 PHASER RATE  K4 TONE  K5 DEPTH  K6 SPEED  K7 REVERB  K8 SPLIT
  *   < >           the preset before, the next one
  *   FX            VINTAGE: a deeper, wider ensemble (lit: on)
+ *   SEQ  PLAY     the rhythm machine: its screen, start / stop (pops.h: there the pads and K2-K5 are its own)
  *   OCT- OCT+     the keyboard's octave        GLOBE held + OCT- / OCT+: the MIDI channel
  *   GLOBE         the audio interrupt's highest load since the last press, in %
  *   wheels        pitch +-2 semitones, vibrato
@@ -37,6 +38,7 @@ static void all_off(void);
 #include "str_engine.h"
 
 static volatile uint32_t cpu_peak;
+static void pop_audio(int32_t *out, uint32_t n);
 static void app_audio(int32_t *out, uint32_t n)
 {
     int32_t bend = bend_q12();
@@ -45,6 +47,7 @@ static void app_audio(int32_t *out, uint32_t n)
     uint32_t t0 = fm1_ticks();
 #endif
     for (i = 0; i + CTL <= n; i += CTL) eng_block(out + 2u * i, bend);
+    pop_audio(out, n);
 #ifndef DINGHY_HOST                             /* this block's time, % of the 5805 us it plays; the highest since GLOBE */
     t0 = (fm1_ticks() - t0) / (58u * FM1_TICKS_PER_US);
     if (t0 > cpu_peak) cpu_peak = t0;
@@ -176,6 +179,7 @@ static char *put_i(char *p, int32_t v)
     *p = 0;
     return p;
 }
+#include "pops.h"
 #include "str_screen.h"
 
 static uint32_t idle_ok;
@@ -197,6 +201,7 @@ static void pad_hit(uint32_t pad)
 static void pads_show(void)
 {
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
+    if (page) { pop_pads_show(); padled_flush(); return; }
     for (k = 0; k < 8u; k++) {
         if (set.now.stops >> k & 1u) padled_set(k, 160, 6, 0); else padled_set(k, 8, 0, 0);
     }
@@ -228,6 +233,7 @@ static void app_main(void)
     smk_pw_t wheel = {0};
     smk_pad_events = 1;
     set_load();
+    pop_load();
     midi_ch = set.ch;
     panel_apply();
     screen_init();
@@ -252,7 +258,10 @@ static void app_main(void)
             else if (ext_note[key]) { key_note(0, ext_note[key], 0); ext_note[key] = 0; }
         }
         while ((e = smk_pad_take()) >= 0)
-            if (e & 0x7F) pad_hit(((uint32_t)e >> 8) & 15u);
+        {
+            uint32_t pad = (uint32_t)e >> 8 & 15u, vel = (uint32_t)e & 0x7Fu;
+            if (page) pop_pad(pad, vel); else if (vel) pad_hit(pad);
+        }
 
         /* faders: where they stand at power-on, then when they move (a preset's values stay until then) */
         if (fm1_in.frames >= 300u) {
@@ -282,7 +291,8 @@ static void app_main(void)
         eng.wheel = (uint8_t)(wheel_v > midi_mod ? wheel_v : midi_mod);
 
         for (k = 0; k < 7u; k++)                /* K2 .. K8 */
-            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0) {
+            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && page) pop_knob(k, e);
+            else if (e) {
                 uint32_t p = ENC_P[k];
                 int32_t v = set.now.p[p] + e * (p == P_TUNE || p == P_SPLIT ? 1 : 3);
                 param_set(p, p == P_SPLIT ? clampi(v, 24, 96) : v);
@@ -300,6 +310,13 @@ static void app_main(void)
             change();
         }
         (void)rel;
+        if (b & (1u << BTN_SEQ)) { page ^= 1u; pop_held = 0; say(""); }
+        if (b & (1u << BTN_PLAY)) pop_run(!pop_on);
+        if (page) {
+            if (b & (1u << BTN_ARP)) pop_extra(0);
+            if (b & (1u << BTN_LFO)) pop_extra(1);
+            if (b & (1u << BTN_SEL)) pop_extra(2);
+        }
         if (b & (1u << BTN_LEFT)) preset_load(set.preset ? set.preset - 1u : NPRESET - 1u);   /* (round the ends) */
         if (b & (1u << BTN_RIGHT)) preset_load(set.preset + 1u < NPRESET ? set.preset + 1u : 0u);
         if (b & (1u << BTN_FX)) { vintage_set(!(set.now.flags & F_VINTAGE)); change(); }
@@ -318,13 +335,18 @@ static void app_main(void)
         fm1_led_key(BTN_LEFT, fm1_in.buttons >> BTN_LEFT & 1u);
         fm1_led_key(BTN_RIGHT, fm1_in.buttons >> BTN_RIGHT & 1u);
         fm1_led_key(BTN_FX, (set.now.flags & F_VINTAGE) != 0);
+        fm1_led_key(BTN_SEQ, page != 0);
+        fm1_led_key(BTN_PLAY, pop_on != 0);
+        for (k = 0; k < 3u; k++) fm1_led_key(BTN_ARP + k, page && (pop.now.extra >> k & 1u));   /* (6, 7, 8) */
         pads_show();
         idle_ok = 1;
         screen_draw();
         idle_ok = 0;
 
         if (!eng_quiet) quiet_at = fm1_ms;      /* an erase stalls the sound: save 3 s after the last one, silent */
-        if (dirty && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - t_change > 3000u) {
+        if (pop_on) quiet_at = fm1_ms;
+        if (pop_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - pop_t > 3000u) pop_save();
+        else if (dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - t_change > 3000u) {
             settings_save(&set, sizeof set);
             dirty = 0;
         }

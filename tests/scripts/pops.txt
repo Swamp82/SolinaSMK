@@ -1,0 +1,50 @@
+# SEQ: the rhythm machine slides in; a rhythm, PLAY, two together, the other ten, tap, extras, presets; the keys play strings
+1 fader 0 90
+1 fader 1 30
+1 fader 2 40
+1 fader 3 100
+1000 btn 15
+1020 shot
+2000 shot
+2100 pad 7 100
+2150 pad 7 0
+2200 btn 16
+3000 shot
+4000 keys 0x4880
+7000 pad 5 100
+7100 pad 1 100
+7150 pad 1 0
+7200 pad 5 0
+7500 shot
+8000 keys 0
+9000 pad 14 100
+9050 pad 14 0
+10000 btn 6
+10300 btn 7
+10500 btn 8
+10700 shot
+11000 pad 15 100
+11050 pad 15 0
+11500 pad 15 100
+11550 pad 15 0
+12000 pad 15 100
+12050 pad 15 0
+12500 pad 15 100
+12550 pad 15 0
+12700 shot
+13000 btndown 11
+13100 pad 13 100
+13150 pad 13 0
+13300 btnup 11
+14000 pad 10 100
+14050 pad 10 0
+15000 enc 1 10
+15300 enc 2 -5
+16000 pad 13 100
+16050 pad 13 0
+17500 shot
+18000 btn 15
+18024 shot
+18800 shot
+19500 btn 16
+25000 end
