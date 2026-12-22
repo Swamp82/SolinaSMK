@@ -8,7 +8,8 @@
  * The strings' front:
  *
  *   top pads      CONTRABASS  CELLO  VIOLA  VIOLIN  TRUMPET  HORN  MODULATION  PHASER      (red: on)
- *   bottom pads   COLOR  SHARED  and six presets; hold BT (SAVE) + a preset's pad: store the panel there
+ *   bottom pads   COLOR  SHARED  presets 1, 2 (hold BT (SAVE) + a preset's pad: store the panel there); 13-16 rig.h's
+ *   < >           all six presets
  *   faders        VOLUME BASS   CRESCENDO   SUSTAIN   VOLUME
  *   knobs         K1 MASTER (platform.c)  K2 TUNE  K3 PHASER RATE  K4 TONE  K5 DEPTH  K6 SPEED  K7 REVERB  K8 SPLIT
  *   < >           the preset before, the next one
@@ -224,10 +225,10 @@ static void pads_show(void)
 {
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
     if (page == PG_MIX || mode != I_STR) {
-        if (page == PG_MIX) mix_pads_show(); else if (mode == FR_POP) pop_pads_show(); else if (mode == I_LEAD) lead_pads_show();
+        if (page == PG_MIX) for (k = 0; k < 12u; k++) padled_set(k, 0, 0, 0); else if (mode == FR_POP) pop_pads_show(); else if (mode == I_LEAD) lead_pads_show();
         else if (mode == I_PNO) pno_pads_show(); else if (mode == I_BRD) brd_pads_show();
         else for (k = 0; k < 16u; k++) padled_set(k, 0, 0, 0);   /* (an empty slot) */
-        padled_flush(); return;
+        pads_global_show(); padled_flush(); return;
     }
     for (k = 0; k < 8u; k++) {
         if (set.now.stops >> k & 1u) padled_set(k, 160, 6, 0); else padled_set(k, 8, 0, 0);
@@ -239,6 +240,7 @@ static void pads_show(void)
         else if (k == set.preset) padled_set(10u + k, 90, 80, 60);
         else padled_set(10u + k, 5, 4, 3);
     }
+    pads_global_show();
     padled_flush();
 }
 
@@ -290,8 +292,8 @@ static void app_main(void)
         while ((e = smk_pad_take()) >= 0)
         {
             uint32_t pad = (uint32_t)e >> 8 & 15u, vel = (uint32_t)e & 0x7Fu;
-            if (page == PG_MIX) mix_pad(pad, vel);
-            else if (mode == FR_POP) pop_pad(pad, vel);
+            if (pad_global(pad, vel) || page == PG_MIX) continue;
+            if (mode == FR_POP) pop_pad(pad, vel);
             else if (vel) {
                 if (mode == I_LEAD) lead_pad(pad); else if (mode == I_PNO) pno_pad(pad);
                 else if (mode == I_BRD) brd_pad(pad, vel); else if (mode == I_STR) pad_hit(pad);

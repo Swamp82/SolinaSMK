@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * The soundboard: sixteen sounds on the pads, as on a sampler of the SP-404 kind, but made, not recorded: oscillators that
+ * The soundboard: twelve sounds on the pads, as on a sampler of the SP-404 kind, but made, not recorded: oscillators that
  * fall or rise in pitch, noise through a filter that sweeps, claps in bursts, a siren, a horn, a stab, a record's crackle.
  * The keys play the last pad's sound, C4 as it is. Over all: a DJ filter and a lo-fi.
  *
- *   pads          the sixteen (VINYL: on until pressed again)
+ *   pads          1-12 the twelve (VINYL: on until pressed again); 13-16 rig.h's
  *   faders        PITCH (+-12)  DECAY  FILTER (low-pass down, high-pass up, none in the middle)  LO-FI
  *   knobs         K3 VOLUME */
 #pragma once
@@ -19,23 +19,20 @@ typedef struct {
     uint16_t att, dec;                          /* ms: rise, fall (0: held until let go) */
     uint8_t claps, lrate, ldep, crackle, lvl;   /* bursts; a wobble of the pitch: 1/10 Hz, semitones; level */
 } hit_t;
-static const hit_t HIT[16] = {
+#define NHIT 12u                                /* on pads 1-12 (13-16: rig.h's) */
+static const hit_t HIT[NHIT] = {
     /* name       abbr   wave      n  detune            p0  p1  ptau  ton noi filter q    f0  f1 ftau  att  dec cl lr  ld cr lvl */
     {"KICK", "KCK",       O_SINE,   1, {0},             52, 31, 30,   127, 6, FT_LP, 10,  90, 60, 20,  0,   330, 0, 0, 0, 0, 127},
     {"SNARE", "SNR",      O_SINE,   2, {0, 2048},       55, 53, 40,   70, 110, FT_BP, 20, 72, 68, 80,  0,   170, 0, 0, 0, 0, 104},
     {"CLAP", "CLP",       O_NONE,   0, {0},             0, 0, 1,      0, 127, FT_BP, 70,  66, 66, 1,   0,   180, 3, 0, 0, 0, 120},
     {"HAT", "HAT",        O_NONE,   0, {0},             0, 0, 1,      0, 110, FT_HP, 30,  92, 92, 1,   0,   45, 0, 0, 0, 0, 92},
-    {"OPEN HAT", "OHT",   O_NONE,   0, {0},             0, 0, 1,      0, 110, FT_HP, 30,  90, 92, 200, 0,   380, 0, 0, 0, 0, 84},
     {"TOM", "TOM",        O_SINE,   1, {0},             50, 43, 120,  127, 10, FT_LP, 10, 80, 60, 50,  0,   360, 0, 0, 0, 0, 120},
-    {"RIM", "RIM",        O_SQUARE, 1, {0},             93, 92, 10,   110, 40, FT_BP, 60, 82, 80, 10,  0,   28, 0, 0, 0, 0, 104},
-    {"COWBELL", "COW",    O_SQUARE, 2, {0, 1792},       73, 73, 1,    127, 0, FT_BP, 70,  78, 74, 120, 0,   220, 0, 0, 0, 0, 84},
     {"808 BOOM", "808",   O_SINE,   1, {0},             38, 28, 60,   127, 0, FT_LP, 0,   70, 50, 400, 0,   1000, 0, 0, 0, 0, 127},
     {"ZAP", "ZAP",        O_SINE,   1, {0},             108, 40, 70,  127, 0, FT_OFF, 0,  0, 0, 1,     0,   260, 0, 0, 0, 0, 100},
     {"RISER", "RIS",      O_SAW,    2, {0, 20},         48, 84, 1400, 50, 100, FT_BP, 80, 50, 96, 1200, 1800, 500, 0, 0, 0, 0, 92},
     {"SIREN", "SIR",      O_SQUARE, 1, {0},             79, 82, 600,  100, 0, FT_LP, 40,  90, 90, 1,   10,  2600, 0, 30, 7, 0, 84},
     {"HORN", "HRN",       O_SAW,    3, {0, 34, -30},    66, 63, 60,   127, 6, FT_LP, 30,  86, 74, 500, 12,  900, 0, 0, 0, 0, 96},
     {"STAB", "STB",       O_SAW,    4, {0, 768, 1792, 2560}, 60, 60, 1, 127, 0, FT_LP, 50, 92, 62, 160, 1, 420, 0, 0, 0, 0, 92},
-    {"WHOOSH", "WSH",     O_NONE,   0, {0},             0, 0, 1,      0, 127, FT_BP, 90,  92, 30, 900, 250, 900, 0, 0, 0, 0, 104},
     {"VINYL", "VNL",      O_NONE,   0, {0},             0, 0, 1,      0, 16, FT_LP, 0,    88, 88, 1,   150, 0, 0, 0, 0, 1, 104},
 };
 #define NBV 8u
@@ -75,6 +72,7 @@ static uint32_t brd_busy(void) { uint32_t i, b = 0; for (i = 0; i < NBV; i++) b 
 static void brd_pad(uint32_t pad, uint32_t vel)
 {
     uint32_t i;
+    if (pad >= NHIT) return;
     rig.brd.last = (uint8_t)pad; rig_change();
     if (HIT[pad].crackle) {                     /* VINYL: on, off */
         if (brd_vinyl) { brd_vinyl = 0; for (i = 0; i < NBV; i++) if (bv[i].hit == pad) bv[i].on = 0; say("VINYL OFF"); return; }
@@ -91,10 +89,10 @@ static void brd_knob(uint32_t k, int32_t e)
 static void brd_pads_show(void)
 {
     uint32_t k, i, lit;
-    for (k = 0; k < 16u; k++) {
+    for (k = 0; k < NHIT; k++) {
         for (i = 0, lit = 0; i < NBV; i++) if (bv[i].live && bv[i].hit == k && bv[i].t < 4410u) lit = 1;
         if (HIT[k].crackle && brd_vinyl) lit = 1;
-        if (k < 8u) padled_set(k, lit ? 200 : k == rig.brd.last ? 40 : 12, lit ? 90 : k == rig.brd.last ? 18 : 5, 0);
+        if (k < 6u) padled_set(k, lit ? 200 : k == rig.brd.last ? 40 : 12, lit ? 90 : k == rig.brd.last ? 18 : 5, 0);
         else padled_set(k, 0, lit ? 70 : k == rig.brd.last ? 14 : 4, lit ? 200 : k == rig.brd.last ? 40 : 12);
     }
 }
@@ -116,7 +114,7 @@ static void brd_audio(int32_t *out, uint32_t n, int32_t bend)
             const hit_t *h;
             uint32_t inc[4], rv[4], k, o;
             int32_t pit, cut, fk, fq, a_to, da, gain;
-            h = &HIT[v->hit & 15u];
+            h = &HIT[v->hit % NHIT];
             if (v->trig != v->seen) {
                 v->seen = v->trig; v->live = 1; v->t = 0; v->pe = v->fe = 32767; v->stage = 0;
                 v->amp = h->att ? 0 : ENV_ONE; v->a = 0;

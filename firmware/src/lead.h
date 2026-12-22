@@ -3,11 +3,11 @@
  * The lead synth beside the strings: one note, two oscillators, noise, a 24 dB filter, glide, a tape echo that follows the
  * rhythm machine's tempo, and a wind. Integers only; its sound runs in the audio interrupt.
  *
- *   pads          1-8 the sounds   9 WIND   10 the echo's time   11-14 your own sounds (BT held: store)
- *                 15 OCTAVE: 0, +1, -1   16 TAP
+ *   pads          1-8 the sounds   9 WIND   10 the echo's time   11-12 your own sounds (BT held: store)
+ *                 (13-16: rig.h)
  *   faders        CUTOFF  RESONANCE  GLIDE  ECHO
- *   knobs         K2 the echo's REPEATS  K3 VOLUME  K4 ENVELOPE (to the filter)  K5 ATTACK  K6 RELEASE  K7 VIBRATO
- *   (the keys: one at a time, the last; in LAYER the highest) */
+ *   knobs         K2 the echo's REPEATS  K3 VOLUME  K4 ENVELOPE (to the filter)  K5 ATTACK  K6 RELEASE  K7 VIBRATO  K8 OCTAVE
+ *   (the keys: one at a time, the last) */
 #pragma once
 enum { L_CUT, L_RES, L_GLIDE, L_ECHO, L_ENV, L_ATT, L_REL, L_VIB, NLP };
 enum { W_SAW, W_SQUARE, W_PULSE, W_TRI, W_SINE };
@@ -48,10 +48,9 @@ static volatile int32_t l_bend;                 /* the panel's bend wheel, 1/409
 static volatile uint32_t l_wheel;               /* the mod wheel: more vibrato */
 static void lead_pick(uint32_t fresh)
 {
-    uint32_t i, n;
+    uint32_t n;
     if (!lk_n) { l_gate = 0; return; }
     n = lk[lk_n - 1u];
-    if (rig.keys == KM_LAYER) for (i = 0; i < lk_n; i++) if (lk[i] > n) n = lk[i];
     l_note = n;
     if (fresh && !l_gate) l_trig++;             /* (a key while another is held glides on, its envelopes too) */
     l_gate = 1;
@@ -273,13 +272,12 @@ static void lead_pad(uint32_t pad)
         lead_sound(pad);
     } else if (pad == 8u) { lead_wind ^= 1u; say(lead_wind ? "WIND ON" : "WIND OFF"); return; }
     else if (pad == 9u) { lead.time = (uint8_t)((lead.time + 1u) & 3u); say(LT_NAME[lead.time]); }
-    else if (pad < 14u) {
+    else if (pad < 12u) {
         uint32_t i = pad - 10u;
         lead.call = (uint8_t)i;
         if (fm1_in.buttons >> BTN_SAVE & 1u) { lead.mine[i] = lead.now; say("STORED"); }
         else { lead.now = lead.mine[i]; say(N[i]); }
-    } else if (pad == 14u) { static const char *const O[3] = {"OCTAVE 0", "OCTAVE +1", "OCTAVE -1"}; lead.oct = (uint8_t)((lead.oct + 1u) % 3u); say(O[lead.oct]); }
-    else { pop_tap(); return; }
+    } else return;
     lead_change();
 }
 static void lead_knob(uint32_t k, int32_t e)    /* K2 .. K8 = 0 .. 6 */
@@ -287,23 +285,26 @@ static void lead_knob(uint32_t k, int32_t e)    /* K2 .. K8 = 0 .. 6 */
     if (k == 0) { lead.repeats = (uint8_t)clampi(lead.repeats + 3 * e, 0, 127); pop_say("REPEATS", lead.repeats); }
     else if (k == 1u) { lead.volume = (uint8_t)clampi(lead.volume + 3 * e, 0, 127); pop_say("LEAD", lead.volume); }
     else if (k < 6u) { uint32_t i = L_ENV + k - 2u; lead.now.p[i] = (uint8_t)clampi(lead.now.p[i] + 3 * e, 0, 127); pop_say(L_NAME[i], lead.now.p[i]); }
-    else return;
+    else {                                      /* K8: OCTAVE -1, 0, +1 */
+        static const char *const O[3] = {"OCTAVE 0", "OCTAVE +1", "OCTAVE -1"};
+        int32_t o = (lead.oct == 2u ? -1 : (int32_t)lead.oct) + (e > 0 ? 1 : -1);
+        o = clampi(o, -1, 1);
+        lead.oct = (uint8_t)(o < 0 ? 2 : o);
+        say(O[lead.oct]);
+    }
     lead_change();
 }
 static void lead_pads_show(void)
 {
-    static const uint8_t KC[3][3] = {{0, 8, 12}, {0, 120, 160}, {90, 0, 140}};
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
     for (k = 0; k < NSOUND; k++) {
         if (k == lead.now.sound) padled_set(k, 0, 110, 100); else padled_set(k, 0, 6, 6);
     }
     if (lead_wind) padled_set(8, 60, 80, 130); else padled_set(8, 3, 4, 8);
     padled_set(9, 4, 8, 4);
-    for (k = 0; k < NMINE; k++) {
+    for (k = 0; k < 2u; k++) {
         if (sv) padled_set(10u + k, 0, 90, 0);
         else if (k == lead.call) padled_set(10u + k, 90, 80, 60);
         else padled_set(10u + k, 5, 4, 3);
     }
-    padled_set(14, KC[lead.oct][0], KC[lead.oct][1], KC[lead.oct][2]);
-    if (pop_beat()) padled_set(15, 160, 6, 0); else padled_set(15, 8, 0, 0);
 }

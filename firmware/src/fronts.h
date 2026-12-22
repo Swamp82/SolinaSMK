@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
  * The fronts: FADER BANK steps through MINI POPS > INSTRUMENT 1 > INSTRUMENT 2 > MIXER; SEQ goes to the rhythm machine and
- * back. Each has its own use for the four faders; the instruments' and the rhythm machine's for the pads and knobs too. The
- * mixer's pads say where the keys go: 1 FOLLOW (the instrument shown last), 2 SPLIT (hold it and press a key: the split
- * there), 3 LAYER; its knobs stay with the front before it.
+ * back; pads 13-16 (rig.h) on every front. Each front has its own use for the four faders; the instruments' and the rhythm
+ * machine's for pads 1-12 and the knobs too (the mixer's knobs stay with the front before it).
  * The keys: each note goes to the instruments the mode gives, and is let go there, whatever changed in between. */
 #pragma once
 enum { PG_POP, PG_I1, PG_I2, PG_MIX, NPAGE };
@@ -47,7 +46,9 @@ static void note_gate(uint32_t on, uint32_t note, uint32_t vel)
         kdst[note] = 0;
         return;
     }
-    to = rig.keys == KM_LAYER ? 3u : rig.keys == KM_SPLIT ? (note < rig.split ? 1u : 2u) : 1u << rig.cur;
+    if (rig.slot[0] == rig.slot[1] || rig.slot[1] == I_NONE) to = 1u;   /* the whole keyboard */
+    else if (rig.slot[0] == I_NONE) to = 2u;
+    else to = note < rig.split ? 1u : 2u;
     for (i = 0; i < 2u; i++)
         if (to >> i & 1u && rig.slot[i] < NINST) { inst_on(rig.slot[i], note, vel); kdst[note] |= (uint8_t)(1u << rig.slot[i]); }
 }
@@ -117,55 +118,60 @@ static void page_to(uint32_t p)
     if (p == PG_I1 || p == PG_I2) { put(put(t, p == PG_I1 ? "1: " : "2: "), INST_NAME[rig.slot[rig.cur]]); say(t); }
     else say("");
 }
-static void inst_pick(uint32_t i)               /* its button: in, it goes; else into the slot shown (elsewhere: an empty one, or the one
-                                                 * shown last) */
+static void inst_pick(uint32_t i)               /* its button: into the slot shown (elsewhere: an empty one, or the one shown
+                                                 * last); in this slot already, it goes */
 {
     static char t[32];
     uint32_t s;
     if (!INST_READY[i]) { put(put(t, INST_NAME[i]), ": COMING"); say(t); return; }
-    for (s = 0; s < 2u; s++)
-        if (rig.slot[s] == i) {
-            inst_silent(i);
-            rig.slot[s] = I_NONE;
-            rig_change();
-            page_to(page);                      /* (its faders: nothing there now) */
-            put(put(t, INST_NAME[i]), " OFF"); say(t);
-            return;
-        }
     if (page == PG_I1 || page == PG_I2) s = page - PG_I1;
     else s = rig.slot[rig.cur] == I_NONE ? rig.cur : rig.slot[rig.cur ^ 1u] == I_NONE ? rig.cur ^ 1u : rig.cur;
-    if (rig.slot[s] < NINST) inst_silent(rig.slot[s]);
+    if (rig.slot[s] == i) {
+        if (rig.slot[s ^ 1u] != i) inst_silent(i);   /* (in the other slot too: it plays on there) */
+        rig.slot[s] = I_NONE;
+        rig_change();
+        page_to(PG_I1 + s);
+        put(put(t, INST_NAME[i]), " OFF"); say(t);
+        return;
+    }
+    if (rig.slot[s] < NINST && rig.slot[s ^ 1u] != rig.slot[s]) inst_silent(rig.slot[s]);
     rig.slot[s] = (uint8_t)i;
     rig_change();
     page_to(PG_I1 + s);
 }
 
-/* ---- the mixer's pads: where the keys go */
-static uint32_t mix_hold;                       /* SPLIT is held: the next key is the split */
-static void mix_pad(uint32_t pad, uint32_t vel)
+/* ---- pads 13-16, on every front: instrument 1, 2 (held + a key: the split), the Mini Pops (there: A / B), TAP */
+static uint32_t slot_hold;                      /* bit s: slot s's pad is held */
+static uint32_t pad_global(uint32_t pad, uint32_t vel)   /* 1: it was one of them */
 {
-    static char t[32];
-    if (pad == 1u) mix_hold = vel != 0;
-    if (!vel || pad > 2u) return;
-    rig.keys = (uint8_t)pad;
-    rig_change();
-    if (pad == KM_SPLIT) { put_note(put(t, "SPLIT AT "), rig.split); say(t); } else say(KM_NAME[pad]);
+    if (pad < 12u) return 0;
+    if (pad < 14u) {
+        uint32_t s = pad - 12u;
+        if (vel) { slot_hold |= 1u << s; if (page != PG_I1 + s) page_to(PG_I1 + s); }
+        else slot_hold &= ~(1u << s);
+    } else if (pad == 14u) { if (page == PG_POP) pop_pad(14, vel); else if (vel) page_to(PG_POP); }
+    else if (vel) pop_tap();
+    return 1;
 }
 static uint32_t split_grab(uint32_t note)       /* 1: the key set the split, it does not play */
 {
     static char t[32];
-    if (page != PG_MIX || !mix_hold) return 0;
-    rig.split = (uint8_t)note; rig.keys = KM_SPLIT; rig_change();
+    if (!slot_hold) return 0;
+    rig.split = (uint8_t)note; rig_change();
     put_note(put(t, "SPLIT AT "), note); say(t);
     return 1;
 }
-static void mix_pads_show(void)
+static void pads_global_show(void)
 {
-    uint32_t k;
-    for (k = 0; k < 16u; k++) {
-        if (k >= NKM) padled_set(k, 0, 0, 0);
-        else if (k == rig.keys) padled_set(k, 0, 120, 160); else padled_set(k, 0, 8, 12);
+    uint32_t s, on;
+    for (s = 0; s < 2u; s++) {
+        const uint8_t *c = INST_RGB[rig.slot[s]];
+        on = page == PG_I1 + s;
+        padled_set(12u + s, on ? c[0] : c[0] / 8u, on ? c[1] : c[1] / 8u, on ? c[2] : c[2] / 8u);
     }
+    if (page == PG_POP) { if (pop.now.section) padled_set(14, 0, 60, 130); else padled_set(14, 0, 3, 8); }
+    else padled_set(14, 30, 14, 0);
+    if (pop_beat()) padled_set(15, 160, 6, 0); else padled_set(15, 8, 0, 0);
 }
 
 /* ---- kept */
@@ -173,7 +179,7 @@ static void rig_load(void)
 {
     if (blob_load(2, &rig, sizeof rig) || rig.ver != RIG_VER) {
         uint32_t k;
-        rig.ver = RIG_VER; rig.slot[0] = I_STR; rig.slot[1] = I_PNO; rig.keys = KM_FOLLOW; rig.split = 60; rig.cur = 0;
+        rig.ver = RIG_VER; rig.slot[0] = I_STR; rig.slot[1] = I_NONE; rig.keys = 0; rig.split = 60; rig.cur = 0;
         for (k = 0; k < NEP; k++) rig.pno.p[k] = PKIND[0].p[k];
         rig.pno.rate = PKIND[0].rate; rig.pno.volume = 100; rig.pno.kind = 0;
         rig.brd.p[B_PITCH] = 64; rig.brd.p[B_DECAY] = 64; rig.brd.p[B_FILTER] = 64; rig.brd.p[B_LOFI] = 0;
@@ -184,9 +190,8 @@ static void rig_load(void)
         for (s = 0; s < 2u; s++) if (rig.slot[s] > I_NONE || (rig.slot[s] < NINST && !INST_READY[rig.slot[s]])) rig.slot[s] = I_NONE;
         if (rig.slot[1] == rig.slot[0] && rig.slot[1] != I_NONE) rig.slot[1] = I_NONE;
     }
-    if (rig.keys >= NKM) rig.keys = KM_FOLLOW;
     if (rig.cur > 1u) rig.cur = 0;
     if (rig.pno.kind > 3u) rig.pno.kind = 0;
-    rig.brd.last &= 15u;
+    if (rig.brd.last >= NHIT) rig.brd.last = 0;
 }
 static void rig_save(void) { blob_save(2, &rig, sizeof rig); rig_dirty = 0; }

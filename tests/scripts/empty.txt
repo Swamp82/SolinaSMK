@@ -1,5 +1,10 @@
-# ARP again: the strings go, slot 1 empty (its screen says what to press); NOTE REPEAT again: the piano goes; PATCH from the mixer: an empty slot
+# ARP on 1 (strings in it): it goes, slot 1 empty (its screen says what to press); the piano has all keys; NOTE REPEAT on 2: it goes too; PATCH from the mixer: an empty slot
 1 fader 3 100
+300 btn 1
+350 btn 7
+400 btn 1
+410 btn 1
+420 btn 1
 800 btn 6
 1600 shot
 1700 midi 0x90 60 100

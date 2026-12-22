@@ -8,17 +8,23 @@ effect on, the drums running and a big chord held, the processor reached 44 % (b
 
 ## The instruments
 
-The buttons pick them, lit while one is in the rack: **ARP** strings, **NOTE REPEAT** piano, **SCALE** lead,
-**CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the organ and the mellotron are still to come). Press a lit one
-again and it goes: its slot is empty. Another takes the place of the one shown (from the Mini Pops or the mixer: an
-empty slot first).
+Two slots, INSTRUMENT 1 and 2. On a slot's screen the buttons put an instrument in it, lit while it is in the rack:
+**ARP** strings, **NOTE REPEAT** piano, **SCALE** lead, **CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the
+organ and the mellotron are still to come). The one already in this slot, pressed again: it goes, the slot is empty.
+(From the Mini Pops or the mixer: into an empty slot first.)
+
+**The keyboard** is split: instrument 1 below the split (C4 at first), instrument 2 from it up. The same instrument in
+both slots, or one slot empty: it has the whole keyboard. At first the strings are alone.
+
+**Pads 13-16 are the same on every screen**, coloured as the instrument in each slot: **13** instrument 1, **14**
+instrument 2 (hold either and press a key: the split is there), **15** the Mini Pops (on its screen: A / B), **16** TAP.
 
 ### The strings
 
 | Control | What it does |
 | --- | --- |
 | **Top pads** | CONTRABASS, CELLO, VIOLA, VIOLIN, TRUMPET, HORN, MODULATION (the ensemble), PHASER. Bright red: on |
-| **Bottom pads** | 1: phaser COLOR. 2: envelope per key / SHARED. 3-8: presets 1-6 |
+| **Bottom pads** | 1: phaser COLOR. 2: envelope per key / SHARED. 3-4: presets 1-2 (`<` `>`: all six) |
 | **Faders** | VOLUME BASS, CRESCENDO (attack), SUSTAIN (release), VOLUME |
 | **Knobs** | K1 master level, K2 TUNE, K3 PHASER RATE, K4 TONE, K5 ensemble DEPTH, K6 ensemble SPEED, K7 REVERB, K8 SPLIT |
 | **BT held + a preset pad** | store the panel in that preset |
@@ -30,7 +36,7 @@ empty slot first).
 
 ### The four screens
 
-**FADER BANK** steps through them: MINI POPS, INSTRUMENT 1, INSTRUMENT 2, MIXER (strings and piano at first). **SEQ**
+**FADER BANK** steps through them: MINI POPS, INSTRUMENT 1, INSTRUMENT 2, MIXER **SEQ**
 goes straight to the Mini Pops and back. Each instrument's screen shows its slot's number.
 
 | Faders | 1 | 2 | 3 | 4 |
@@ -44,9 +50,7 @@ goes straight to the Mini Pops and back. Each instrument's screen shows its slot
 
 On another screen a fader waits until it meets the value there, so nothing jumps; a blue line shows where it stands.
 
-**The mixer's pads** say where the keys go: **1 FOLLOW** (the instrument shown, or shown last), **2 SPLIT** (instrument 1
-below, 2 from the split up; hold pad 2 and press a key to put the split there), **3 LAYER** (both). Its knobs stay with
-the screen before it. `<` `>` and FX are the strings' wherever you are.
+The mixer's knobs stay with the screen before it. `<` `>` and FX are the strings' wherever you are.
 
 ### The rhythm machine
 
@@ -57,8 +61,8 @@ Joakim Eriksson's Korg Mini Pops 7 engine from [fm1-dock](https://github.com/joa
 | **PLAY** | start / stop (on every screen) |
 | **SEQ** | straight to the Mini Pops, and back to the strings |
 | **Pads 1-10** | the rhythms. Hold one and press another: both together |
-| **Pads 11-14** | rhythm presets 1-4, with tempo, quijada, guiro and tambourine (BT held: store) |
-| **Pad 15** | A / B: the other ten rhythms |
+| **Pads 11-12** | rhythm presets 1-2, with tempo, quijada, guiro and tambourine (BT held: store) |
+| **Pad 15** | here: A / B, the other ten rhythms |
 | **Pad 16** | TAP the tempo; it blinks on the beat |
 | **Knobs** | K2 TEMPO, K3 volume, K4 reverb |
 
@@ -81,15 +85,13 @@ One note: two oscillators, noise, a 24 dB filter, glide, and a tape echo in time
 | **Pads 1-8** | SOLO LEAD, WHISTLE, HOLLOW, BASS, FIFTHS, SWEEP, BUBBLES, LASER |
 | **Pad 9** | WIND: wind and waves, on / off |
 | **Pad 10** | the echo's time: 1/8, 1/8 dotted, 1/4, triplet |
-| **Pads 11-14** | your own sounds (BT held: store) |
-| **Pad 15** | OCTAVE: 0, +1, -1 |
-| **Pad 16** | TAP the tempo |
-| **Knobs** | K2 the echo's REPEATS, K3 VOLUME, K4 ENVELOPE, K5 ATTACK, K6 RELEASE, K7 VIBRATO |
+| **Pads 11-12** | your own sounds (BT held: store) |
+| **Knobs** | K2 the echo's REPEATS, K3 VOLUME, K4 ENVELOPE, K5 ATTACK, K6 RELEASE, K7 VIBRATO, K8 OCTAVE |
 
 ### The soundboard
 
-Sixteen sounds on the pads, in the manner of an SP-404, made by oscillators and noise (no recordings): KICK, SNARE,
-CLAP, HAT, OPEN HAT, TOM, RIM, COWBELL; 808 BOOM, ZAP, RISER, SIREN, HORN, STAB, WHOOSH, VINYL (on until pressed again).
+Twelve sounds on pads 1-12, in the manner of an SP-404, made by oscillators and noise (no recordings): KICK, SNARE,
+CLAP, HAT, TOM, 808 BOOM, ZAP, RISER; SIREN, HORN, STAB, VINYL (on until pressed again).
 The keys play the last pad's sound, C4 as it is. K3: VOLUME.
 
 ### More

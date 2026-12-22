@@ -162,6 +162,18 @@ static void draw_cell(uint32_t i, uint32_t on, const char *t, uint16_t c, uint16
     cv_text(x + (28 - text_w(&FONT_S, t)) / 2, 17, &FONT_S, t, on || bright ? C_CREAM : C_LABEL);
 }
 static const char *const P_ABBR[4] = {"P1", "P2", "P3", "P4"};
+static void draw_tail(uint32_t i, uint32_t k)   /* pads 13-16 as every front has them: instrument 1, 2, the Mini Pops, TAP */
+{
+    if (k < 14u) {
+        uint32_t sl = k - 12u;
+        const uint8_t *c = INST_RGB[rig.slot[sl]];
+        draw_cell(i, scr_page == PG_I1 + sl, INST_ABBR[rig.slot[sl]], RGB(c[0], c[1], c[2]), RGB(c[0] / 4u, c[1] / 4u, c[2] / 4u), 1);
+    } else if (k == 14u) {
+        if (scr_page == PG_POP) draw_cell(i, pop.now.section, pop.now.section ? "B" : "A", RGB(70, 150, 255), RGB(24, 50, 96), 1);
+        else draw_cell(i, 0, "POP", RGB(255, 170, 40), RGB(96, 62, 14), 1);
+    } else draw_cell(i, 0, "TAP", RGB(236, 44, 60), C_REDD, 1);
+}
+static uint32_t tail_key(void) { return (uint32_t)rig.slot[0] << 24 | (uint32_t)rig.slot[1] << 28; }
 static void draw_pop_row(uint32_t row)
 {
     uint32_t i;
@@ -171,7 +183,8 @@ static void draw_pop_row(uint32_t row)
         const char *t;
         uint16_t c, d;
         if (k < MP_KEYS) { on = pop.now.keys >> k & 1u; t = POP_SHORT[k + (pop.now.section ? 10u : 0u)]; c = RGB(255, 170, 40); d = RGB(96, 62, 14); }
-        else if (k < MP_KEYS + NPOP) { on = pop.preset == k - MP_KEYS; t = P_ABBR[k - MP_KEYS]; c = C_CREAM; d = RGB(84, 80, 64); }
+        else if (k >= 12u) { draw_tail(i, k); continue; }
+        else if (k < MP_KEYS + 2u) { on = pop.preset == k - MP_KEYS; t = P_ABBR[k - MP_KEYS]; c = C_CREAM; d = RGB(84, 80, 64); }
         else if (k == 14u) { on = pop.now.section; t = on ? "B" : "A"; c = RGB(70, 150, 255); d = RGB(24, 50, 96); }
         else { on = 0; t = "TAP"; c = RGB(236, 44, 60); d = C_REDD; }
         draw_cell(i, on, t, c, d, k >= 14u);
@@ -210,7 +223,7 @@ static void pop_screen(void)
 {
     static uint32_t t_touch, shown;
     static rhythm_t last;
-    uint32_t k = pop.now.keys | (uint32_t)pop.now.section << 10 | (uint32_t)pop.preset << 11;
+    uint32_t k = pop.now.keys | (uint32_t)pop.now.section << 10 | (uint32_t)pop.preset << 11 | tail_key();
     uint32_t lamp = pop_on && box.steps ? (box.steps - 1u) % (box.len ? box.len : 16u) + 1u : 0;
     char s[40];
     if (lamp != pop_lamp || (pop_lamp != ~0u && (box.len != last.tempo || box.div != last.section))) {
@@ -255,24 +268,23 @@ static void lead_fresh(void) { lead_row[0] = lead_row[1] = lead_line = ~0u; }
 static void rig_line(char *s)                   /* where the keys go */
 {
     char *p;
-    if (rig.keys == KM_FOLLOW) { put(s, "KEYS: THE ONE SHOWN"); return; }
-    p = put(s, INST_NAME[rig.slot[0]]);
-    if (rig.keys == KM_LAYER) { put(put(p, " + "), INST_NAME[rig.slot[1]]); return; }
-    p = put_note(put(p, " < "), rig.split);
-    put(put(p, " < "), INST_NAME[rig.slot[1]]);
+    uint32_t a = rig.slot[0], b = rig.slot[1];
+    if (a == I_NONE && b == I_NONE) { put(s, "NO INSTRUMENT: PICK ONE"); return; }
+    if (a == b || a == I_NONE || b == I_NONE) { put(put(s, INST_NAME[a == I_NONE ? b : a]), ": ALL KEYS"); return; }
+    p = put_note(put(put(s, INST_NAME[a]), " < "), rig.split);
+    put(put(p, " < "), INST_NAME[b]);
 }
 static void draw_lead_row(uint32_t row)
 {
-    static const char *const T[4] = {"8TH", "8.", "QTR", "TRI"}, *const O[3] = {"OC0", "OC+", "OC-"};
+    static const char *const T[4] = {"8TH", "8.", "QTR", "TRI"};
     uint32_t i;
     cv_begin(224, 33, C_BLACK);
     for (i = 0; i < 8u; i++) {
         if (!row) draw_cell(i, lead.now.sound == i, SOUND[i].abbr, RGB(40, 220, 200), RGB(10, 72, 68), 0);
         else if (i == 0) draw_cell(i, lead_wind, "WND", RGB(170, 200, 255), RGB(40, 50, 84), 0);
         else if (i == 1u) draw_cell(i, 0, T[lead.time & 3u], C_LED, RGB(50, 84, 50), 1);
-        else if (i < 6u) draw_cell(i, lead.call == i - 2u, P_ABBR[i - 2u], C_CREAM, RGB(84, 80, 64), 0);
-        else if (i == 6u) draw_cell(i, lead.oct != 0, O[lead.oct], RGB(70, 150, 255), RGB(24, 50, 96), 1);
-        else draw_cell(i, 0, "TAP", C_RED, C_REDD, 1);
+        else if (i < 4u) draw_cell(i, lead.call == i - 2u, P_ABBR[i - 2u], C_CREAM, RGB(84, 80, 64), 0);
+        else draw_tail(i, 8u + i);
     }
     cv_blit(WOOD, 44 + 34 * row);
 }
@@ -281,6 +293,7 @@ static void draw_pno_row(uint32_t row)
     uint32_t i;
     cv_begin(224, 33, C_BLACK);
     if (!row) for (i = 0; i < 4u; i++) draw_cell(i, rig.pno.kind == i, PKIND[i].abbr, RGB(240, 130, 30), RGB(90, 46, 8), 0);
+    else for (i = 4; i < 8u; i++) draw_tail(i, 8u + i);
     cv_blit(WOOD, 44 + 34 * row);
 }
 static void draw_brd_row(uint32_t row)
@@ -288,8 +301,10 @@ static void draw_brd_row(uint32_t row)
     uint32_t i;
     cv_begin(224, 33, C_BLACK);
     for (i = 0; i < 8u; i++) {
-        uint32_t k = 8u * row + i, on = k == rig.brd.last || (HIT[k].crackle && brd_vinyl);
-        if (row) draw_cell(i, on, HIT[k].abbr, RGB(60, 120, 240), RGB(16, 40, 100), 0);
+        uint32_t k = 8u * row + i, on;
+        if (k >= NHIT) { draw_tail(i, k); continue; }
+        on = k == rig.brd.last || (HIT[k].crackle && brd_vinyl);
+        if (k >= 6u) draw_cell(i, on, HIT[k].abbr, RGB(60, 120, 240), RGB(16, 40, 100), 0);
         else draw_cell(i, on, HIT[k].abbr, RGB(255, 170, 40), RGB(96, 62, 14), 0);
     }
     cv_blit(WOOD, 44 + 34 * row);
@@ -322,8 +337,9 @@ static void mix_screen(void)
     uint32_t k;
     char s[48];
     for (k = 0; k < 4u; k++)
-        if (fad_state(k) != scr_sl[k] || (k < 2u && (uint32_t)rig.slot[k] << 24 != (scr_sl[k] & 0xFF000000u))) {
-            scr_sl[k] = fad_state(k) | (k < 2u ? (uint32_t)rig.slot[k] << 24 : 0); draw_mixer(k, scr_sl[k] & 0xFFFFFFu); return;
+        {
+            uint32_t st = fad_state(k) | (k < 2u ? (uint32_t)rig.slot[k] << 24 : 0);   /* (its instrument too: name, colour) */
+            if (st != scr_sl[k]) { scr_sl[k] = st; draw_mixer(k, st & 0xFFFFFFu); return; }
         }
     k = rig.keys | (uint32_t)rig.split << 4 | (uint32_t)rig.slot[0] << 12 | (uint32_t)rig.slot[1] << 16;
     if (k != pop_info) { pop_info = k; rig_line(s); draw_text_box(WOOD, 224, 224, &FONT_S, s, C_LABEL, 1); }
@@ -356,12 +372,12 @@ static void screen_draw(void)                   /* at most one part a pass: the 
     if (scr_front == FR_POP) { pop_screen(); return; }
     if (scr_front == FR_MIX) { mix_screen(); return; }
     if (scr_front == I_LEAD) {
-        inst_screen(lead.now.sound, lead_wind | (uint32_t)lead.time << 1 | (uint32_t)lead.call << 4 | (uint32_t)lead.oct << 8, draw_lead_row,
+        inst_screen(lead.now.sound, lead_wind | (uint32_t)lead.time << 1 | (uint32_t)lead.call << 4 | tail_key(), draw_lead_row,
                     SOUND[lead.now.sound].name);
         return;
     }
-    if (scr_front == I_PNO) { inst_screen(rig.pno.kind, 0, draw_pno_row, PKIND[rig.pno.kind].name); return; }
-    if (scr_front == I_BRD) { inst_screen(rig.brd.last | brd_vinyl << 4, rig.brd.last | brd_vinyl << 4, draw_brd_row, HIT[rig.brd.last].name); return; }
+    if (scr_front == I_PNO) { inst_screen(rig.pno.kind, tail_key(), draw_pno_row, PKIND[rig.pno.kind].name); return; }
+    if (scr_front == I_BRD) { inst_screen(rig.brd.last | brd_vinyl << 4, rig.brd.last | brd_vinyl << 4 | tail_key(), draw_brd_row, HIT[rig.brd.last].name); return; }
     if (set.now.stops != scr_stops) { scr_stops = set.now.stops; draw_stops(scr_stops); return; }
     for (k = 0; k < 4u; k++)
         if (fad_state(k) != scr_sl[k]) { scr_sl[k] = fad_state(k); draw_slider(k, scr_sl[k], 120); return; }

@@ -5,7 +5,7 @@
  *   SEQ           to its screen and back (fronts.h)
  *   PLAY          start, stop (on all)
  *   pads          1-10 the rhythms: one alone, or more together (hold one, press another)
- *                 11-14 presets 1-4 (BT held: store)   15 the A / B lever: the other ten rhythms   16 TAP the tempo
+ *                 11-12 presets 1-2 (BT held: store)   15 (here) the A / B lever: the other ten rhythms   16 TAP the tempo
  *   faders        QUIJADA  GUIRO  TAMBOURINE  BALANCE (low - high)
  *   K2 TEMPO  K3 VOLUME  K4 REVERB */
 #pragma once
