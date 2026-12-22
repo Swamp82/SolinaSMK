@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * Popstrings: a 1970s string ensemble for the M-VAVE SMK-37 (made for the Elite), on Dinghy's platform (platform.c).
- * The sound is str_engine.h, the screen str_screen.h; this file is the panel, MIDI and what is kept.
+ * Popstrings: a 1970s string ensemble, a rhythm machine and more for the M-VAVE SMK-37 (made for the Elite), on Dinghy's
+ * platform (platform.c). Two instruments at a time (rig.h, fronts.h): the strings (str_engine.h), the piano (piano.h), the lead
+ * (lead.h), the soundboard (board.h); the Mini Pops (pops.h). The screen str_screen.h; this file is the strings' panel, MIDI
+ * and what is kept.
+ *
+ * The strings' front:
  *
  *   top pads      CONTRABASS  CELLO  VIOLA  VIOLIN  TRUMPET  HORN  MODULATION  PHASER      (red: on)
  *   bottom pads   COLOR  SHARED  and six presets; hold BT (SAVE) + a preset's pad: store the panel there
@@ -9,8 +13,9 @@
  *   knobs         K1 MASTER (platform.c)  K2 TUNE  K3 PHASER RATE  K4 TONE  K5 DEPTH  K6 SPEED  K7 REVERB  K8 SPLIT
  *   < >           the preset before, the next one
  *   FX            VINTAGE: a deeper, wider ensemble (lit: on)
- *   FADER BANK    the next front: strings, rhythm machine (pops.h), lead synth (lead.h), mixer (fronts.h)
+ *   FADER BANK    the next front: MINI POPS, INSTRUMENT 1, INSTRUMENT 2, MIXER (fronts.h)
  *   SEQ  PLAY     to the rhythm machine and back; start / stop
+ *   ARP  NOTE REPEAT  SCALE  CHORD  PATCH  PARA     the instruments (rig.h)
  *   OCT- OCT+     the keyboard's octave        GLOBE held + OCT- / OCT+: the MIDI channel
  *   GLOBE         the audio interrupt's highest load since the last press, in %
  *   wheels        pitch +-2 semitones, vibrato
@@ -27,11 +32,11 @@ static void app_idle(void);
 #endif
 #include "smk_wheel.h"
 
-static void note_gate(uint32_t on, uint32_t note);
+static void note_gate(uint32_t on, uint32_t note, uint32_t vel);
 static void midi_cc(uint32_t n, uint32_t v);
 static void midi_program(uint32_t n);
 static void all_off(void);
-#define MIDI_NOTE(on, note, vel) note_gate((on), (note))   /* (a string ensemble has no velocity) */
+#define MIDI_NOTE(on, note, vel) note_gate((on), (note), (vel))
 #define MIDI_CC(n, v) midi_cc((n), (v))
 #define MIDI_PROGRAM(n) midi_program(n)
 #define MIDI_PANIC() all_off()
@@ -42,10 +47,9 @@ static volatile uint32_t cpu_peak;
 static void pop_audio(int32_t *out, uint32_t n);
 static void lead_block(int32_t *out, int32_t bend);
 static void wind_block(int32_t *out);
-static uint32_t lead_on(uint32_t note);
-static void lead_off(uint32_t note);
-static void lead_silent(void);
-static uint32_t lead_plays(void);
+static void pno_audio(int32_t *out, uint32_t n, int32_t bend);
+static void brd_audio(int32_t *out, uint32_t n, int32_t bend);
+static uint32_t str_in(void);
 static void app_audio(int32_t *out, uint32_t n)
 {
     int32_t bend = bend_q12();
@@ -53,27 +57,17 @@ static void app_audio(int32_t *out, uint32_t n)
 #ifndef DINGHY_HOST
     uint32_t t0 = fm1_ticks();
 #endif
-    for (i = 0; i + CTL <= n; i += CTL) eng_block(out + 2u * i, lead_plays() ? 0 : bend);
+    static uint32_t str_rest;
+    if (str_in() || !eng_quiet) str_rest = 0; else if (str_rest < 1000u) str_rest++;
+    if (str_rest < 600u) for (i = 0; i + CTL <= n; i += CTL) eng_block(out + 2u * i, bend);   /* (out of the rack: 3.5 s, then nothing) */
+    pno_audio(out, n, bend);
+    brd_audio(out, n, bend);
     pop_audio(out, n);
     for (i = 0; i + CTL <= n; i += CTL) { lead_block(out + 2u * i, bend); wind_block(out + 2u * i); }
 #ifndef DINGHY_HOST                             /* this block's time, % of the 5805 us it plays; the highest since GLOBE */
     t0 = (fm1_ticks() - t0) / (58u * FM1_TICKS_PER_US);
     if (t0 > cpu_peak) cpu_peak = t0;
 #endif
-}
-
-static void note_gate(uint32_t on, uint32_t note) 
-{
-    note &= 127u;
-    if (!on) lead_off(note);
-    else if (!lead_on(note)) return;            /* (the lead's alone) */
-    gate[note] = on ? 1u : 0u;
-}
-static void all_off(void)
-{
-    uint32_t n;
-    for (n = 0; n < 128u; n++) gate[n] = 0;
-    lead_silent();
 }
 
 /* ---- the panel's values */
@@ -202,8 +196,12 @@ static char *put_note(char *p, uint32_t n)
 }
 
 #include "pops.h"
+#include "rig.h"
 #include "lead.h"
+#include "piano.h"
+#include "board.h"
 #include "fronts.h"
+static uint32_t str_in(void) { return rig_has(I_STR); }
 #include "str_screen.h"
 
 static uint32_t idle_ok;
@@ -225,7 +223,11 @@ static void pad_hit(uint32_t pad)
 static void pads_show(void)
 {
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
-    if (mode != PG_STR) { if (mode == PG_POP) pop_pads_show(); else lead_pads_show(); padled_flush(); return; }
+    if (page == PG_MIX || mode != I_STR) {
+        if (page == PG_MIX) mix_pads_show(); else if (mode == FR_POP) pop_pads_show(); else if (mode == I_LEAD) lead_pads_show();
+        else if (mode == I_PNO) pno_pads_show(); else if (mode == I_BRD) brd_pads_show();
+        padled_flush(); return;
+    }
     for (k = 0; k < 8u; k++) {
         if (set.now.stops >> k & 1u) padled_set(k, 160, 6, 0); else padled_set(k, 8, 0, 0);
     }
@@ -259,7 +261,8 @@ static void app_main(void)
     set_load();
     pop_load();
     lead_load();
-    say("");
+    rig_load();
+    page_to(PG_I1 + rig.cur);
     midi_ch = set.ch;
     panel_apply();
     screen_init();
@@ -274,20 +277,24 @@ static void app_main(void)
         keys = fm1_in.notes;
         down = keys & ~prev; up = prev & ~keys; prev = keys;
         for (k = 0; k < 27u; k++) {
-            if (down >> k & 1u) { held[k] = (uint8_t)(base + (int32_t)k); key_note(1, held[k], fm1_in.key_vel[SMK_KEY_F3 + k]); }
+            if (down >> k & 1u) { held[k] = (uint8_t)(base + (int32_t)k); if (!split_grab(held[k])) key_note(1, held[k], fm1_in.key_vel[SMK_KEY_F3 + k]); }
             if (up >> k & 1u) key_note(0, held[k], 0);
         }
         while ((e = smk_extkey_take()) >= 0) {  /* the keys outside the middle 27: key << 8 | velocity */
             uint32_t key = (uint32_t)e >> 8, vel = (uint32_t)e & 0x7Fu;
             if (key >= FM1_NKEY) continue;
-            if (vel) { ext_note[key] = (uint8_t)(base + (int32_t)key - (int32_t)SMK_KEY_F3); key_note(1, ext_note[key], vel); }
+            if (vel) { ext_note[key] = (uint8_t)(base + (int32_t)key - (int32_t)SMK_KEY_F3); if (!split_grab(ext_note[key])) key_note(1, ext_note[key], vel); }
             else if (ext_note[key]) { key_note(0, ext_note[key], 0); ext_note[key] = 0; }
         }
         while ((e = smk_pad_take()) >= 0)
         {
             uint32_t pad = (uint32_t)e >> 8 & 15u, vel = (uint32_t)e & 0x7Fu;
-            if (mode == PG_POP) pop_pad(pad, vel);
-            else if (vel) { if (mode == PG_LEAD) lead_pad(pad); else pad_hit(pad); }
+            if (page == PG_MIX) mix_pad(pad, vel);
+            else if (mode == FR_POP) pop_pad(pad, vel);
+            else if (vel) {
+                if (mode == I_LEAD) lead_pad(pad); else if (mode == I_PNO) pno_pad(pad);
+                else if (mode == I_BRD) brd_pad(pad, vel); else if (mode == I_STR) pad_hit(pad);
+            }
         }
 
         /* faders: where they stand at power-on, then when they move (a preset's values stay until then) */
@@ -295,16 +302,16 @@ static void app_main(void)
             for (k = 0; k < 4u; k++) {
                 int32_t v = fm1_in.fader[k], d = v - fad_at[k];
                 if (fad_ok && d > -2 && d < 2 && !(d && (v == 0 || v == 127))) continue;
-                if (!fad_ok) { fad_at[k] = (uint8_t)v; fad_on[k] = 1; param_set(k, v); }
+                if (!fad_ok) { fad_at[k] = (uint8_t)v; fad_on[k] = 1; fad_set(k, (uint32_t)v); }
                 else fad_move(k, (uint32_t)v);
             }
             if (!fad_ok) say("READY");
             fad_ok = 1;
             wheel_v = mod_wheel(fm1_in.wheel[1]);
-            {                                   /* the wheels are the lead's while it plays */
+            {                                   /* the wheels: every instrument's */
                 int32_t pw = smk_pw_bend(&wheel, fm1_in.wheel[0], fm1_ms), tune = ((int32_t)set.now.p[P_TUNE] - 64) * 64;   /* +-1 semitone */
-                l_bend = lead_plays() ? pw : 0;
-                eng.pitch = lead_plays() ? tune : pw + tune;
+                l_bend = pw;
+                eng.pitch = pw + tune;
             }
 #ifndef DINGHY_HOST
             {                                   /* a sustain pedal, either polarity: away from where it rests at power-on */
@@ -320,11 +327,14 @@ static void app_main(void)
 #endif
         }
         k = wheel_v > midi_mod ? wheel_v : midi_mod;
-        l_wheel = lead_plays() ? k : 0;
-        eng.wheel = (uint8_t)(lead_plays() ? 0 : k);
+        l_wheel = k;
+        eng.wheel = (uint8_t)k;
 
         for (k = 0; k < 7u; k++)                /* K2 .. K8 */
-            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && mode != PG_STR) { if (mode == PG_POP) pop_knob(k, e); else lead_knob(k, e); }
+            if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && mode != I_STR) {
+                if (mode == FR_POP) pop_knob(k, e); else if (mode == I_LEAD) lead_knob(k, e);
+                else if (mode == I_PNO) pno_knob(k, e); else if (mode == I_BRD) brd_knob(k, e);
+            }
             else if (e) {
                 uint32_t p = ENC_P[k];
                 int32_t v = set.now.p[p] + e * (p == P_TUNE || p == P_SPLIT ? 1 : 3);
@@ -343,7 +353,8 @@ static void app_main(void)
             change();
         }
         (void)rel;
-        if (b & (1u << BTN_SEQ)) page_to(page == PG_POP ? PG_STR : PG_POP);
+        if (b & (1u << BTN_SEQ)) page_to(page == PG_POP ? PG_I1 + rig.cur : PG_POP);
+        for (k = 0; k < NINST; k++) if (b & (1u << INST_BTN[k])) inst_pick(k);
         if (b & (1u << BTN_FADER_BANK)) page_to((page + 1u) % NPAGE);
         if (b & (1u << BTN_PLAY)) pop_run(!pop_on);
         if (b & (1u << BTN_LEFT)) preset_load(set.preset ? set.preset - 1u : NPRESET - 1u);   /* (round the ends) */
@@ -367,6 +378,7 @@ static void app_main(void)
         fm1_led_key(BTN_SEQ, page == PG_POP);
         fm1_led_key(BTN_FADER_BANK, page == PG_MIX);
         fm1_led_key(BTN_PLAY, pop_on != 0);
+        for (k = 0; k < NINST; k++) fm1_led_key(INST_BTN[k], rig_has(k));
         pads_show();
         idle_ok = 1;
         screen_draw();
@@ -374,8 +386,9 @@ static void app_main(void)
 
         if (!eng_quiet) quiet_at = fm1_ms;      /* an erase stalls the sound: save 3 s after the last one, silent */
         if (pop_on) quiet_at = fm1_ms;
-        if (lead_wind || l_gate || ls.rest < 40000u) quiet_at = fm1_ms;   /* (the echo rings) */
-        if (lead_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - lead_t > 3000u) lead_save();
+        if (lead_wind || l_gate || ls.rest < 40000u || pno_busy() || brd_busy()) quiet_at = fm1_ms;   /* (the echo rings) */
+        if (rig_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - rig_t > 3000u) rig_save();
+        else if (lead_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - lead_t > 3000u) lead_save();
         else if (pop_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - pop_t > 3000u) pop_save();
         else if (dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - t_change > 3000u) {
             settings_save(&set, sizeof set);

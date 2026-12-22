@@ -4,14 +4,13 @@
  * rhythm machine's tempo, and a wind. Integers only; its sound runs in the audio interrupt.
  *
  *   pads          1-8 the sounds   9 WIND   10 the echo's time   11-14 your own sounds (BT held: store)
- *                 15 KEYS: off, SPLIT (the lead from the split up), LAYER (both, the highest key leads), LEAD alone   16 TAP
+ *                 15 OCTAVE: 0, +1, -1   16 TAP
  *   faders        CUTOFF  RESONANCE  GLIDE  ECHO
- *   knobs         K2 the echo's REPEATS  K3 VOLUME  K4 ENVELOPE (to the filter)  K5 ATTACK  K6 RELEASE  K7 VIBRATO  K8 SPLIT
- *   wheels        bend and vibrato are the lead's while it plays */
+ *   knobs         K2 the echo's REPEATS  K3 VOLUME  K4 ENVELOPE (to the filter)  K5 ATTACK  K6 RELEASE  K7 VIBRATO
+ *   (the keys: one at a time, the last; in LAYER the highest) */
 #pragma once
 enum { L_CUT, L_RES, L_GLIDE, L_ECHO, L_ENV, L_ATT, L_REL, L_VIB, NLP };
 enum { W_SAW, W_SQUARE, W_PULSE, W_TRI, W_SINE };
-enum { K_OFF, K_SPLIT, K_LAYER, K_LEAD, NKEYS };
 #define NSOUND 8u
 #define NMINE 4u
 typedef struct {                                /* what a sound is besides its faders and knobs */
@@ -35,7 +34,8 @@ static const sound_t SOUND[NSOUND] = {          /*                              
 #define LEAD_VER 1u
 typedef struct { uint8_t sound, p[NLP], pad[3]; } mine_t;
 static struct {                                 /* kept in flash: blob 1 */
-    uint8_t ver, keys, split, volume, repeats, time, call, pad;   /* time: LTIME's; call: own sound 0..3 that was called, NMINE: none */
+    uint8_t ver, keys, split, volume, repeats, time, call, oct;   /* time: LTIME's; call: own sound 0..3 that was called, NMINE: none;
+                                                 * oct: 0, 1 up, 2 down (keys, split: no longer used) */
     mine_t now, mine[NMINE];
 } lead;
 static uint32_t lead_dirty, lead_t, lead_wind;
@@ -51,7 +51,7 @@ static void lead_pick(uint32_t fresh)
     uint32_t i, n;
     if (!lk_n) { l_gate = 0; return; }
     n = lk[lk_n - 1u];
-    if (lead.keys == K_LAYER) for (i = 0; i < lk_n; i++) if (lk[i] > n) n = lk[i];
+    if (rig.keys == KM_LAYER) for (i = 0; i < lk_n; i++) if (lk[i] > n) n = lk[i];
     l_note = n;
     if (fresh && !l_gate) l_trig++;             /* (a key while another is held glides on, its envelopes too) */
     l_gate = 1;
@@ -63,15 +63,12 @@ static void lead_off(uint32_t note)
     if (k != lk_n) { lk_n = (uint8_t)k; lead_pick(0); }
 }
 static void lead_silent(void) { lk_n = 0; l_gate = 0; }
-static uint32_t lead_plays(void) { return lead.keys != K_OFF; }
-static uint32_t lead_on(uint32_t note)          /* 1: the strings have this key too */
+static void lead_on(uint32_t note)
 {
-    if (lead.keys == K_OFF || (lead.keys == K_SPLIT && note < lead.split)) return 1;
     lead_off(note);
     if (lk_n == sizeof lk) lead_off(lk[0]);
     lk[lk_n++] = (uint8_t)note;
     lead_pick(1);
-    return lead.keys == K_LAYER;
 }
 
 /* ---- the sound */
@@ -156,7 +153,7 @@ static void lead_block(int32_t *out, int32_t bend)   /* CTL frames, added */
         vib = (int32_t)p[L_VIB] * (int32_t)ls.vin / 700 + (int32_t)l_wheel;
         vib = (sine(vph) * clampi(vib, 0, 127)) >> 11;   /* at the end: half a semitone */
     }
-    pit = ls.pitch + bend + l_bend + eng.pitch + vib + (int32_t)s->oct * 12 * 4096 + (lv * (int32_t)s->lpitch) / 32;
+    pit = (lead.oct == 1u ? 12 * 4096 : lead.oct == 2u ? -12 * 4096 : 0) + ls.pitch + bend + l_bend + eng.pitch + vib + (int32_t)s->oct * 12 * 4096 + (lv * (int32_t)s->lpitch) / 32;
     ls.inc1 = note_inc(pit - (int32_t)s->det * 8);
     ls.inc2 = note_inc(pit + (int32_t)s->semi * 4096 + (int32_t)s->det * 8);
     ls.rv1 = rinv_of(ls.inc1); ls.rv2 = rinv_of(ls.inc2);
@@ -260,27 +257,19 @@ static void lead_load(void)
 {
     uint32_t i, k;
     if (blob_load(1, &lead, sizeof lead) || lead.ver != LEAD_VER) {
-        lead.ver = LEAD_VER; lead.keys = K_OFF; lead.split = 65; lead.volume = 96; lead.repeats = 84; lead.time = 1;
+        lead.ver = LEAD_VER; lead.keys = 0; lead.split = 65; lead.volume = 96; lead.repeats = 84; lead.time = 1; lead.oct = 0;
         for (i = 0; i < NMINE; i++) { lead_sound(2u * i); lead.mine[i] = lead.now; }
         lead_sound(0);
     }
-    if (lead.keys >= NKEYS) lead.keys = K_OFF;
+    if (lead.oct > 2u) lead.oct = 0;
     for (k = 0; k < NMINE; k++) if (lead.mine[k].sound >= NSOUND) lead.mine[k].sound = 0;
     if (lead.now.sound >= NSOUND) lead.now.sound = 0;
 }
 static void lead_save(void) { blob_save(1, &lead, sizeof lead); lead_dirty = 0; }
-static void lead_keys(uint32_t m)
-{
-    static const char *const N[NKEYS] = {"LEAD OFF", "SPLIT", "LAYER", "LEAD ALONE"};
-    lead_silent();
-    lead.keys = (uint8_t)m;
-    say(N[m]);
-}
 static void lead_pad(uint32_t pad)
 {
     static const char *const N[NMINE] = {"MY SOUND 1", "MY SOUND 2", "MY SOUND 3", "MY SOUND 4"};
     if (pad < NSOUND) {
-        if (lead.keys == K_OFF) lead_keys(K_SPLIT);   /* (choosing a sound is wanting to hear it) */
         lead_sound(pad);
     } else if (pad == 8u) { lead_wind ^= 1u; say(lead_wind ? "WIND ON" : "WIND OFF"); return; }
     else if (pad == 9u) { lead.time = (uint8_t)((lead.time + 1u) & 3u); say(LT_NAME[lead.time]); }
@@ -288,11 +277,8 @@ static void lead_pad(uint32_t pad)
         uint32_t i = pad - 10u;
         lead.call = (uint8_t)i;
         if (fm1_in.buttons >> BTN_SAVE & 1u) { lead.mine[i] = lead.now; say("STORED"); }
-        else {
-            if (lead.keys == K_OFF) lead_keys(K_SPLIT);
-            lead.now = lead.mine[i]; say(N[i]);
-        }
-    } else if (pad == 14u) lead_keys((lead.keys + 1u) % NKEYS);
+        else { lead.now = lead.mine[i]; say(N[i]); }
+    } else if (pad == 14u) { static const char *const O[3] = {"OCTAVE 0", "OCTAVE +1", "OCTAVE -1"}; lead.oct = (uint8_t)((lead.oct + 1u) % 3u); say(O[lead.oct]); }
     else { pop_tap(); return; }
     lead_change();
 }
@@ -301,21 +287,15 @@ static void lead_knob(uint32_t k, int32_t e)    /* K2 .. K8 = 0 .. 6 */
     if (k == 0) { lead.repeats = (uint8_t)clampi(lead.repeats + 3 * e, 0, 127); pop_say("REPEATS", lead.repeats); }
     else if (k == 1u) { lead.volume = (uint8_t)clampi(lead.volume + 3 * e, 0, 127); pop_say("LEAD", lead.volume); }
     else if (k < 6u) { uint32_t i = L_ENV + k - 2u; lead.now.p[i] = (uint8_t)clampi(lead.now.p[i] + 3 * e, 0, 127); pop_say(L_NAME[i], lead.now.p[i]); }
-    else {
-        static char t[16];
-        lead_silent();
-        lead.split = (uint8_t)clampi(lead.split + e, 36, 96);
-        put_note(put(t, "SPLIT "), lead.split);
-        say(t);
-    }
+    else return;
     lead_change();
 }
 static void lead_pads_show(void)
 {
-    static const uint8_t KC[NKEYS][3] = {{0, 3, 8}, {0, 60, 130}, {60, 0, 130}, {0, 120, 60}};
+    static const uint8_t KC[3][3] = {{0, 8, 12}, {0, 120, 160}, {90, 0, 140}};
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
     for (k = 0; k < NSOUND; k++) {
-        if (k == lead.now.sound && lead.keys != K_OFF) padled_set(k, 0, 110, 100); else padled_set(k, 0, 6, 6);
+        if (k == lead.now.sound) padled_set(k, 0, 110, 100); else padled_set(k, 0, 6, 6);
     }
     if (lead_wind) padled_set(8, 60, 80, 130); else padled_set(8, 3, 4, 8);
     padled_set(9, 4, 8, 4);
@@ -324,6 +304,6 @@ static void lead_pads_show(void)
         else if (k == lead.call) padled_set(10u + k, 90, 80, 60);
         else padled_set(10u + k, 5, 4, 3);
     }
-    padled_set(14, KC[lead.keys][0], KC[lead.keys][1], KC[lead.keys][2]);
+    padled_set(14, KC[lead.oct][0], KC[lead.oct][1], KC[lead.oct][2]);
     if (pop_beat()) padled_set(15, 160, 6, 0); else padled_set(15, 8, 0, 0);
 }

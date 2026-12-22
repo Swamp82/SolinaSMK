@@ -147,9 +147,12 @@ x = render(["1000 btn 15", *pad(1100, 7), "1300 pad 1 100", "1310 pad 2 100", "1
 ok(np.abs(x).max() < 32767 and (np.abs(at(x, 2500, 8900)) > 30000).mean() < .02,
    f"five rhythms, the extras and the room at full under ten keys: peak {np.abs(x).max():.0f}, above 30000 {100 * (np.abs(at(x, 2500, 8900)) > 30000).mean():.2f} % of the time")
 # ---- the lead synth
+NAV = ["550 btn 1", "560 btn 1", "570 pad 1 100", "575 pad 1 0", "580 btn 1", "590 btn 1", "600 btn 1", "650 btn 8"]
+
+
 def lead(i, cut=127, res=0, glide=0, echo=0):
-    """its front, sound i (SPLIT comes on: F4 up), its faders taken hold of and set"""
-    r = ["600 btn 1", "650 btn 1", f"700 pad {i} 100", f"720 pad {i} 0"]
+    """the mixer: SPLIT (at C4); SCALE puts the lead in slot 2; sound i, its faders taken hold of and set"""
+    r = [*NAV, f"700 pad {i} 100", f"720 pad {i} 0"]
     for k, v in enumerate((cut, res, glide, echo)):
         r += [f"{750 + 60 * k} fader {k} 0", f"{765 + 60 * k} fader {k} 127", f"{780 + 60 * k} fader {k} {v}"]
     return r + []
@@ -195,13 +198,13 @@ x = render([*lead(0), on(1500, 72), "2500 midi 0xB0 123 0"], 9000, 0)
 ok(np.abs(at(x, 8000, 8900)).max() < 3, "all notes off: silent")
 lv = [db(at(render([*lead(i, cut=70, res=40), on(1500, 67)], 3500, 0), 1700, 3400)) for i in range(8)]
 ok(max(lv) - min(lv) < 12, "the sounds' levels: " + " ".join(f"{v:.0f}" for v in lv) + " dB")
-s0 = [on(1500, 48 + 4 * k) for k in range(4)]
+s0 = [on(1500, 48 + 3 * k) for k in range(4)]
 ok(np.abs(render(s0, 5000, VA | VN) - render([*lead(0), *s0], 5000, VA | VN)).max() <= 1, "SPLIT on and only the strings played: the same strings")
 x = render([*lead(0), "1200 pad 8 100", "1250 pad 8 0", "9000 pad 8 100", "9050 pad 8 0"], 14000, 0)
 ok(-60 < db(at(x, 4000, 8500)) < -15 and np.abs(at(x, 12500, 13900)).max() == 0, f"WIND: {db(at(x, 4000, 8500)):.0f} dB, and it goes")
 import random
 R = random.Random(7)
-L = ["600 btn 1", "650 btn 1", "660 enc 1 90", "670 enc 2 90", "680 enc 3 90", "690 pad 8 100", "695 pad 8 0", "698 btn 16"]
+L = [*NAV, "660 enc 1 90", "670 enc 2 90", "680 enc 3 90", "690 pad 8 100", "695 pad 8 0", "698 btn 16"]
 t = 700
 while t < 60000:
     c = R.randrange(7)
@@ -215,4 +218,52 @@ while t < 60000:
 L.sort(key=lambda a: int(a.split()[0]))
 x = render(L, 60000, 255)
 ok(True, f"a minute of everything at its ends: no overflow (peak {np.abs(x).max():.0f})")
+# ---- the rack: the piano and the soundboard
+PNO = ["550 btn 1"]                             # slot 2, the piano's front
+x = render([*PNO, on(1500, 69), off(3500, 69)], 6000, 0)
+f = pitch(at(x, 1700, 3400), 400, 480)
+ok(abs(1200 * np.log2(f / 440)) < 5 and -40 < db(at(x, 1600, 2000)) < -12, f"PIANO A4: {f:.1f} Hz, {db(at(x, 1600, 2000)):.0f} dB")
+ok(db(at(x, 1600, 1800)) > db(at(x, 3000, 3400)) + 4 and np.abs(at(x, 5000, 5900)).max() < 4, "... it fades as it rings, the damper ends it")
+soft_, hard = [render([*PNO, f"1500 midi 0x90 69 {v}"], 2500, 0) for v in (40, 127)]
+ok(db(at(hard, 1520, 1800)) > db(at(soft_, 1520, 1800)) + 8, f"... harder, louder ({db(at(soft_, 1520, 1800)):.0f} -> {db(at(hard, 1520, 1800)):.0f} dB)")
+_, m1 = spec(at(soft_, 1520, 1900)); f2, m2 = spec(at(hard, 1520, 1900))
+br = lambda m: m[(f2 > 1500) & (f2 < 8000)].sum() / m[(f2 > 300) & (f2 < 600)].sum()
+ok(br(m2) > 2 * br(m1), "... and brighter")
+x = render([*PNO, "1000 pad 1 100", "1050 pad 1 0", on(1500, 60), off(5500, 60)], 6000, 0)
+lr = [db(at(x, a, a + 30)[:, 0:1]) - db(at(x, a, a + 30)[:, 1:2]) for a in range(2000, 3000, 30)]
+ok(max(lr) - min(lr) > 6, f"SUITCASE: it moves from side to side ({min(lr):.0f} .. {max(lr):.0f} dB)")
+chord = [on(1500, n) for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]
+x = render([*PNO, *[f"1500 midi 0x90 {n} 127" for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]], 3000, 0)
+ok(np.abs(x).max() < 32767, f"ten keys hard: peak {np.abs(x).max():.0f}")
+BRD = ["550 btn 1", "600 btn 12"]               # the soundboard in slot 2
+for pad, name in [(0, "KICK"), (1, "SNARE"), (2, "CLAP"), (3, "HAT"), (8, "808 BOOM"), (13, "STAB")]:
+    x = render([*BRD, f"1500 pad {pad} 110", f"1520 pad {pad} 0"], 12000, 0)
+    ok(db(at(x, 1500, 1700)) > -40 and np.abs(at(x, 11000, 11900)).max() < 4, f"{name}: {db(at(x, 1500, 1700)):.0f} dB, then silence")
+f0 = 440 * 2 ** ((72 - 60) / 12 - 9 / 12)       # STAB's root C4 at key C4: the key C5 an octave up
+a = pitch(at(render([*BRD, "1000 pad 13 100", "1020 pad 13 0", on(2000, 60)], 2600, 0), 2010, 2300), 200, 300)
+b = pitch(at(render([*BRD, "1000 pad 13 100", "1020 pad 13 0", on(2000, 72)], 2600, 0), 2010, 2300), 400, 600)
+ok(abs(1200 * np.log2(b / a / 2)) < 15, f"the keys play the last pad: C4 {a:.0f} Hz, C5 {b:.0f} Hz")
+x = render([*BRD, "1000 pad 15 100", "1020 pad 15 0", "4000 pad 15 100", "4020 pad 15 0"], 7000, 0)
+ok(db(at(x, 2000, 3800)) > -70 and np.abs(at(x, 6000, 6900)).max() < 4, "VINYL: on, and off again")
+x = render([*BRD, "1000 fader 2 0", "1010 fader 2 127", "1020 fader 2 0", "1100 pad 1 110", "1120 pad 1 0"], 2500, 0)
+y = render([*BRD, "1100 pad 1 110", "1120 pad 1 0"], 2500, 0)
+_, ma = spec(at(x, 1100, 1400)); fb, mb = spec(at(y, 1100, 1400))
+ok(ma[fb > 3000].sum() < mb[fb > 3000].sum() / 10, "FILTER down: the snare's top gone")
+x = render([*BRD, "800 btn 1", "900 pad 2 100", "950 pad 2 0", "1000 btn 1", "1010 btn 1", "1020 btn 1", on(1500, 60), off(2500, 60)], 3000, VA)
+y = render([*BRD, on(1500, 60), off(2500, 60)], 3000, VA)
+s_ = render([on(1500, 60), off(2500, 60)], 3000, VA)
+ok(np.abs(x - y).max() > 1000 and np.abs(y - s_).max() > 1000 and db(at(x, 2000, 2400)) > db(at(y, 2000, 2400)) + 3,
+   "LAYER: a key plays both; FOLLOW: the one shown")
+L2 = [*BRD]
+R = random.Random(3)
+t = 700
+while t < 30000:
+    c = R.randrange(5)
+    if c == 0: k = R.randrange(4); L2 += [f"{t} fader {k} 0", f"{t + 11} fader {k} 127", f"{t + 22} fader {k} {R.choice((0, 127, R.randrange(128)))}"]
+    elif c == 1: L2 += [f"{t} btn {R.choice((7, 12, 6, 8))}"]
+    else: p_ = R.randrange(16); L2 += [f"{t} pad {p_} 127", f"{t + 5} pad {p_} 0", on(t, R.randrange(128)), f"{t} midi 0xE0 0 {R.choice((0, 127))}"]
+    t += R.randrange(30, 150)
+L2.sort(key=lambda a: int(a.split()[0]))
+x = render(L2, 30000, 255)
+ok(True, f"half a minute of pads, keys and swaps at their ends: no overflow (peak {np.abs(x).max():.0f})")
 sys.exit(print("SOME TESTS FAILED") or 1 if fails else print("ENGINE OK"))

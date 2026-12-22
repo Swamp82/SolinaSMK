@@ -1,12 +1,18 @@
 # Popstrings
 
-A 1970s string ensemble, in the spirit of the Solina, and a Mini Pops 7 rhythm machine beside it, as firmware for the
-**M-VAVE SMK-37 Elite**. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
+A 1970s string ensemble in the spirit of the Solina, an electric piano, a lead synth, a soundboard, and a Mini Pops 7
+rhythm machine beside them, as firmware for the **M-VAVE SMK-37 Elite**. Two instruments are in the rack at a time. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
 **Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and
 effect on, the drums running and a big chord held, the processor reached 44 % (before the drums had their own reverb).
 
-## The panel
+## The instruments
+
+The buttons pick them, lit while one is in the rack: **ARP** strings, **NOTE REPEAT** piano, **SCALE** lead,
+**CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the organ and the mellotron are still to come). An instrument
+that is in already: its screen. Another: it takes the place of the one shown.
+
+### The strings
 
 | Control | What it does |
 | --- | --- |
@@ -23,17 +29,23 @@ effect on, the drums running and a big chord held, the processor reached 44 % (b
 
 ### The four screens
 
-**FADER BANK** steps through them: the strings, the Mini Pops, the lead synth, the mixer. `<` `>` and FX stay with
-the strings on all four.
+**FADER BANK** steps through them: MINI POPS, INSTRUMENT 1, INSTRUMENT 2, MIXER (strings and piano at first). **SEQ**
+goes straight to the Mini Pops and back. Each instrument's screen shows its slot's number.
 
 | Faders | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
-| **Popstrings** | VOLUME BASS | CRESCENDO | SUSTAIN | VOLUME |
-| **Mini Pops** | QUIJADA | GUIRO | TAMBOURINE | BALANCE (low - high) |
+| **Strings** | VOLUME BASS | CRESCENDO | SUSTAIN | VOLUME |
+| **Piano** | TONE | BELL | DECAY | TREMOLO |
 | **Lead** | CUTOFF | RESONANCE | GLIDE | ECHO |
-| **Mixer** | STRINGS | MINI POPS | strings' REVERB | LEAD |
+| **Soundboard** | PITCH | DECAY | FILTER (down: low-pass, up: high-pass) | LO-FI |
+| **Mini Pops** | QUIJADA | GUIRO | TAMBOURINE | BALANCE (low - high) |
+| **Mixer** | INSTRUMENT 1 | INSTRUMENT 2 | MINI POPS | ROOM (the reverb of the piano, soundboard and drums) |
 
 On another screen a fader waits until it meets the value there, so nothing jumps; a blue line shows where it stands.
+
+**The mixer's pads** say where the keys go: **1 FOLLOW** (the instrument shown, or shown last), **2 SPLIT** (instrument 1
+below, 2 from the split up; hold pad 2 and press a key to put the split there), **3 LAYER** (both). Its knobs stay with
+the screen before it. `<` `>`, FX and the strings' knobs are the strings' wherever they are.
 
 ### The rhythm machine
 
@@ -49,10 +61,19 @@ Joakim Eriksson's Korg Mini Pops 7 engine from [fm1-dock](https://github.com/joa
 | **Pad 16** | TAP the tempo; it blinks on the beat |
 | **Knobs** | K2 TEMPO, K3 volume, K4 reverb |
 
+### The piano
+
+An electric piano of the tine kind: each note a sine bent by another (brighter the harder you play, dulling as it
+rings), a tine high above it, a thump, and the damper when you let go. Eight notes at a time.
+
+| Control | What it does |
+| --- | --- |
+| **Pads 1-4** | RHODES, SUITCASE (with its stereo tremolo), DX PIANO, DARK |
+| **Knobs** | K2 TREMOLO RATE, K3 VOLUME |
+
 ### The lead synth
 
-One note over the strings: two oscillators, noise, a 24 dB filter, glide, and a tape echo in time with the Mini Pops.
-Off until you pick a sound; then the keyboard is split.
+One note: two oscillators, noise, a 24 dB filter, glide, and a tape echo in time with the Mini Pops.
 
 | Control | What it does |
 | --- | --- |
@@ -60,20 +81,23 @@ Off until you pick a sound; then the keyboard is split.
 | **Pad 9** | WIND: wind and waves, on / off |
 | **Pad 10** | the echo's time: 1/8, 1/8 dotted, 1/4, triplet |
 | **Pads 11-14** | your own sounds (BT held: store) |
-| **Pad 15** | the keys: SPLIT (lead from the split up), LAYER (strings and lead, the highest key leads), LEAD ALONE, LEAD OFF |
+| **Pad 15** | OCTAVE: 0, +1, -1 |
 | **Pad 16** | TAP the tempo |
-| **Knobs** | K2 the echo's REPEATS, K3 VOLUME, K4 ENVELOPE, K5 ATTACK, K6 RELEASE, K7 VIBRATO, K8 SPLIT |
-| **Wheels** | bend and vibrato go to the lead while it is on |
+| **Knobs** | K2 the echo's REPEATS, K3 VOLUME, K4 ENVELOPE, K5 ATTACK, K6 RELEASE, K7 VIBRATO |
 
-The mixer leaves the pads and knobs as they were on the screen before it.
+### The soundboard
+
+Sixteen sounds on the pads, in the manner of an SP-404, made by oscillators and noise (no recordings): KICK, SNARE,
+CLAP, HAT, OPEN HAT, TOM, RIM, COWBELL; 808 BOOM, ZAP, RISER, SIREN, HORN, STAB, WHOOSH, VINYL (on until pressed again).
+The keys play the last pad's sound, C4 as it is. K3: VOLUME.
 
 ### More
 
-Every key sounds, there is no voice limit. CONTRABASS and CELLO play one note, the lowest key below the split (C4 at
+The strings: every key sounds, there is no voice limit. CONTRABASS and CELLO play one note, the lowest key below the split (C4 at
 first). A preset recalls everything but TUNE and VOLUME; a fader takes over again when you move it. The panel and the
 presets are saved by themselves, three seconds after the last sound.
 
-**MIDI (USB):** notes, bend, CC 1 vibrato, 7 volume, 64 pedal, program 1-6 presets; CC 70 bass volume, 73 crescendo,
+**MIDI (USB):** notes (where the mixer sends them), bend, CC 1 vibrato, 7 volume, 64 pedal, program 1-6 presets; CC 70 bass volume, 73 crescendo,
 72 sustain, 74 tone, 91 reverb, 93 depth, 94 speed, 95 phaser rate; CC 102-109 the eight stops, 110 COLOR, 111 SHARED,
 112 VINTAGE (64 and up: on).
 

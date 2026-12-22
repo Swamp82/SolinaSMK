@@ -1,4 +1,4 @@
-# FADER BANK through the three fronts; a fader waits until it meets its value; SEQ there and back
+# FADER BANK through the four fronts (instrument 2, mixer, Mini Pops, instrument 1); a fader waits until it meets its value; SEQ there and back
 1 fader 0 90
 1 fader 1 30
 1 fader 2 40

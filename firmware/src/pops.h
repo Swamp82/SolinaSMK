@@ -91,6 +91,7 @@ static int32_t pop_mix(int32_t x, int32_t d)
     if (a > 24576) a = 32767 - (int32_t)(67092481u / (uint32_t)(a - 24576 + 8191));   /* 8191^2: value and slope go on */
     return x < 0 ? -a : a;
 }
+static int32_t rsend[256];                      /* the room's input this block: the piano's, the soundboard's (and the drums) */
 static void pop_audio(int32_t *out, uint32_t n)
 {
     static int32_t d[2u * 256u];
@@ -98,9 +99,10 @@ static void pop_audio(int32_t *out, uint32_t n)
     for (i = 0; i < 2u * n; i++) d[i] = 0;
     mp_render(&box, d, n);
     for (i = 0; i < n; i++) {
-        int32_t x = 2 * d[2u * i], l = x, r = x;   /* (the machine is mono) */
-        if (x) droom.rest = 0;
-        if (droom.rest < 3u * 44100u) { droom.rest++; pop_room(x, &l, &r); }   /* (3 s after the last drum: nothing to do) */
+        int32_t x = 2 * d[2u * i], l = x, r = x, in = x + rsend[i];   /* (the machine is mono) */
+        rsend[i] = 0;
+        if (in) droom.rest = 0;
+        if (droom.rest < 3u * 44100u) { droom.rest++; pop_room(in, &l, &r); }   /* (3 s after the last drum: nothing to do) */
         out[2u * i] = pop_mix(out[2u * i], l);
         out[2u * i + 1u] = pop_mix(out[2u * i + 1u], r);
     }
