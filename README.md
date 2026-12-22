@@ -41,6 +41,9 @@ instrument 2 (hold either and press a key: the split is there), **15** the Mini 
 **FADER BANK** steps through them: MINI POPS, INSTRUMENT 1, INSTRUMENT 2, MIXER **SEQ**
 goes straight to the Mini Pops and back. Each instrument's screen shows its slot's number.
 
+**KNOB BANK** shows on the screen what K1–K8 and the faders do on the screen you are on. Press it again for the
+pads, a third time to close; it closes by itself 5 seconds after the last press.
+
 | Faders | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
 | **Strings** | VOLUME BASS | CRESCENDO | SUSTAIN | VOLUME |

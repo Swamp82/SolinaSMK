@@ -361,14 +361,122 @@ static void mix_screen(void)
     k = rig.keys | (uint32_t)rig.split << 4 | (uint32_t)rig.slot[0] << 12 | (uint32_t)rig.slot[1] << 16;
     if (k != pop_info) { pop_info = k; rig_line(s); draw_text_box(WOOD, 224, 224, &FONT_S, s, C_LABEL, 1); }
 }
+/* ---- KNOB BANK: what the knobs do on this front, again: the pads, again: gone; 5 s after the last press.
+ * Fifteen rows of 16 px, one a pass, cover the whole front; going, they are wiped the same way. */
+#define HELP_MS 5000u
+#define HELP_ROWS 15u
+static uint32_t help_pg, help_t, help_row, help_wipe;   /* 1 knobs, 2 pads; since; the next row; rows still to wipe */
+static void help_press(void)
+{
+    if (help_pg == 2u) { help_pg = 0; help_wipe = HELP_ROWS; help_row = 0; return; }
+    help_pg = help_pg + 1u; help_t = fm1_ms; help_row = 0; help_wipe = 0;
+}
+static const char *help_knob(uint32_t f, uint32_t k)   /* K2 .. K8 = 0 .. 6 */
+{
+    static const char *const STR[7] = {"TUNE", "PHASER RATE", "TONE", "ENSEMBLE DEPTH", "ENSEMBLE SPEED", "REVERB", "BASS SPLIT"};
+    static const char *const POP[7] = {"TEMPO", "VOLUME", "REVERB", "-", "-", "-", "-"};
+    static const char *const LEAD[7] = {"ECHO REPEATS", "VOLUME", "ENVELOPE", "ATTACK", "RELEASE", "VIBRATO", "OCTAVE"};
+    static const char *const KEYS[7] = {"TYPE", "VARIATION", "DRIVE", "BASS", "TREBLE", "", "VOLUME"};
+    if (f == I_STR) return STR[k];
+    if (f == FR_POP) return POP[k];
+    if (f == I_LEAD) return LEAD[k];
+    if (f == I_BRD) return k == 1u ? "VOLUME" : "-";
+    if (f == I_PNO || f == I_ORG) {
+        if (k != 5u) return KEYS[k];
+        if (f == I_ORG) return rig.org.kind == OK_HAM ? "ROTARY DEPTH" : "VIBRATO DEPTH";
+        return rig.pno.kind == PK_CLV ? "WAH SPEED" : rig.pno.kind == PK_PNO ? "SPEED" : "TREMOLO SPEED";
+    }
+    return "-";
+}
+static const char *help_pad(uint32_t f, uint32_t k)    /* pads 1 .. 12 = 0 .. 11 */
+{
+    static const char *const STR[4] = {"COLOR", "ENV SHARED", "PRESET 1", "PRESET 2"};
+    static const char *const LEAD[4] = {"WIND", "ECHO TIME", "MY SOUND 1", "MY SOUND 2"};
+    if (f == I_STR) return k < 8u ? STOP_NAME[k] : STR[k - 8u];
+    if (f == FR_POP) return k < MP_KEYS ? mp_rhythm(pop.now.section, k)->name : k == 10u ? "PRESET 1" : "PRESET 2";
+    if (f == I_LEAD) return k < NSOUND ? SOUND[k].name : LEAD[k - 8u];
+    if (f == I_PNO) return k < NPK ? PKIND[k].name : k < 8u ? PVAR[rig.pno.kind % NPK][k - 4u].name : "-";
+    if (f == I_ORG) {
+        if (k < NOK) return OK_NAME[k];
+        if (k >= 4u && k < 8u) return OVAR[rig.org.kind % NOK][k - 4u].name;
+        if (k == 8u) return rig.org.kind == OK_HAM ? "SLOW/FAST" : "VIBRATO";
+        return "-";
+    }
+    if (f == I_BRD) return k < NHIT ? HIT[k].name : "-";
+    return "-";
+}
+static char *help_col(char *p, uint32_t n, const char *t, uint32_t w)   /* "12 NAME", to w letters */
+{
+    char *e = p + w;
+    if (n < 10u) *p++ = ' ';
+    p = put_i(p, (int32_t)n); *p++ = ' ';
+    while (*t && p < e - 1) *p++ = *t++;
+    while (p < e) *p++ = ' ';
+    *p = 0;
+    return p;
+}
+static void help_draw(void)
+{
+    uint32_t r = help_row, f = scr_front, kf = scr_front == FR_MIX ? mode : scr_front;
+    uint16_t c = C_CREAM;
+    char s[40], *p = s;
+    s[0] = 0;
+    if (help_wipe) {                            /* going: blank rows, then the front again */
+        draw_text_box(WOOD, (HELP_ROWS - help_wipe) * 16u, 240 - 2 * WOOD, &FONT_S, "", C_BLACK, 1);
+        if (!--help_wipe) screen_fresh();
+        return;
+    }
+    if (r >= HELP_ROWS) {
+        if (fm1_ms - help_t > HELP_MS) { help_pg = 0; help_wipe = HELP_ROWS; }
+        return;
+    }
+    if (r == 0) {
+        p = put(s, f == FR_POP ? "MINI POPS" : f == FR_MIX ? "MIXER" : INST_NAME[f < NINST ? f : NINST]);
+        put(p, help_pg == 1u ? " - KNOBS" : " - PADS");
+        c = C_LED;
+    } else if (help_pg == 1u) {
+        if (r >= 2u && r <= 9u) {
+            p = put(s, "K"); p = put_i(p, (int32_t)r - 1); p = put(p, "  ");
+            put(p, r == 2u ? "MASTER VOLUME" : help_knob(kf, r - 3u));
+            if (r > 2u && help_knob(kf, r - 3u)[0] == '-') c = C_LABEL;
+        } else if (f == FR_MIX && r == 10u) { put(put(put(s, "(KNOBS: "), mode == FR_POP ? "MINI POPS" : INST_NAME[mode < NINST ? mode : NINST]), ")"); c = C_LABEL; }
+        else if (r == 11u || r == 12u) {
+            uint32_t k = (r - 11u) * 2u;
+            p = put(s, "F"); p = put_i(p, (int32_t)k + 1); p = put(p, " ");
+            p = put(p, fad_name(scr_page, k));
+            while (p < s + 14) *p++ = ' ';
+            p = put(p, "F"); p = put_i(p, (int32_t)k + 2); p = put(p, " ");
+            put(p, fad_name(scr_page, k + 1u));
+        } else if (r == 14u) { put(s, "KNOB BANK AGAIN: PADS"); c = C_LABEL; }
+    } else {
+        if (r >= 1u && r <= 6u) {
+            p = help_col(s, r, help_pad(f, r - 1u), 14);
+            help_col(p, r + 6u, help_pad(f, r + 5u), 14);
+            if (f == FR_MIX) { s[0] = 0; if (r == 3u) put(s, "PADS 1-12: NOT USED HERE"); c = C_LABEL; }
+        }
+        else if (r == 9u || r == 10u) {          /* pads 13, 14: the slots, with what is in them */
+            p = put(s, r == 9u ? "13 INSTRUMENT 1: " : "14 INSTRUMENT 2: ");
+            put(p, INST_NAME[rig.slot[r - 9u] <= NINST ? rig.slot[r - 9u] : NINST]);
+            c = RGB(255, 170, 40);
+        }
+        else if (r == 11u) { help_col(help_col(s, 15, f == FR_POP ? "A / B" : "MINI POPS", 14), 16, "TAP TEMPO", 14); c = RGB(255, 170, 40); }
+        else if (r == 12u) { put(s, "HOLD 13 OR 14 + KEY: SPLIT"); c = C_LABEL; }
+        else if (r == 13u && (f == I_STR || f == FR_POP || f == I_LEAD)) { put(s, "HOLD BT + PRESET PAD: STORE"); c = C_LABEL; }
+        else if (r == 14u) { put(s, "KNOB BANK AGAIN: CLOSE"); c = C_LABEL; }
+    }
+    draw_text_box(WOOD, r * 16u, 240 - 2 * WOOD, &FONT_S, s, c, r == 0 ? 1 : 0);
+    help_row++;
+}
 static void screen_draw(void)                   /* at most one part a pass: the main loop stays quick */
 {
     uint32_t k, st = (uint32_t)(set.oct + 2) | (uint32_t)set.ch << 4 | (uint32_t)set.now.p[P_SPLIT] << 12;
     char s[40];
     if (!scr_slide && (page != scr_page || front_of(page) != scr_front)) {
         scr_fwd = page == scr_page || page > scr_page; scr_page = page; scr_front = front_of(page); scr_slide = 1;
+        help_pg = help_wipe = 0;                /* (the slide wipes it) */
     }
     if (scr_slide) { slide_step(); return; }
+    if (help_pg || help_wipe) { help_draw(); return; }
     if (!scr_part) {
         scr_part = 1;
         {

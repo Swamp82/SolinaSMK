@@ -1,0 +1,19 @@
+# KNOB BANK: the knobs of the front, again: the pads, again: gone (and 5 s after the last press); strings, then the organ, then the mixer
+1200 btn 0
+1700 shot
+1800 btn 0
+2300 shot
+2400 btn 0
+2900 shot
+3000 btn 1
+3050 btn 1
+3100 btn 9
+3800 btn 0
+4300 shot
+4400 btn 0
+4900 shot
+10500 shot
+10600 btn 1
+11400 btn 0
+11900 shot
+12000 end

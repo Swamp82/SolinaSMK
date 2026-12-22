@@ -20,6 +20,7 @@ run "the four fronts: their faders" sh tests/run_host.sh tests/scripts/pages.txt
 run "the rack: piano, soundboard, the keys split" sh tests/run_host.sh tests/scripts/rack.txt
 $HCC -DDINGHY_HOST -DAPP_VER="\"test\"" -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/pops_store_test" tests/pops_store_test.c
 run "the lead synth" sh tests/run_host.sh tests/scripts/lead.txt
+run "KNOB BANK: the knobs, then the pads, on the screen" sh tests/run_host.sh tests/scripts/help.txt
 run "what is kept, faders that wait, where the keys go" "$OUT/pops_store_test"
 run "the engine: tuning, aliasing, bass, envelopes, levels, silence" python3 tests/engine_test.py "$OUT/popstrings.exe"
 

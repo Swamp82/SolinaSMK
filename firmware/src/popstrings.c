@@ -363,6 +363,7 @@ static void app_main(void)
         if (b & (1u << BTN_SEQ)) page_to(page == PG_POP ? PG_I1 + rig.cur : PG_POP);
         for (k = 0; k < NINST; k++) if (b & (1u << INST_BTN[k])) inst_pick(k);
         if (b & (1u << BTN_FADER_BANK)) page_to((page + 1u) % NPAGE);
+        if (b & (1u << BTN_KNOB_BANK)) help_press();   /* the screen: what the knobs do, then the pads */
         if (b & (1u << BTN_PLAY)) pop_run(!pop_on);
         if (b & (1u << BTN_LEFT)) preset_load(set.preset ? set.preset - 1u : NPRESET - 1u);   /* (round the ends) */
         if (b & (1u << BTN_RIGHT)) preset_load(set.preset + 1u < NPRESET ? set.preset + 1u : 0u);
@@ -384,6 +385,7 @@ static void app_main(void)
         fm1_led_key(BTN_FX, (set.now.flags & F_VINTAGE) != 0);
         fm1_led_key(BTN_SEQ, page == PG_POP);
         fm1_led_key(BTN_FADER_BANK, page == PG_MIX);
+        fm1_led_key(BTN_KNOB_BANK, help_pg != 0);
         fm1_led_key(BTN_PLAY, pop_on != 0);
         for (k = 0; k < NINST; k++) fm1_led_key(INST_BTN[k], rig_has(k));
         pads_show();
