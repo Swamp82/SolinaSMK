@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage37: vintage keys firmware for the M-VAVE SMK-37 Elite</title>
+<meta name="description" content="Free firmware that turns the M-VAVE SMK-37 Elite into a vintage keyboard: string ensemble, electric pianos, organs, a lead synth, a soundboard and a Mini Pops rhythm machine.">
+<style>
+@font-face { font-family: "Leckerli One"; src: url("fonts/LeckerliOne-Regular.ttf") format("truetype"); font-display: swap; }
+:root {
+  --bg: #120d0a; --panel: #1c1511; --panel2: #241b15; --line: #3a2c22;
+  --cream: #f3e6c8; --text: #e8dcc4; --dim: #a8977d; --red: #d8262f; --red2: #ff4a4a; --amber: #f0a030;
+  --wood1: #7a4a26; --wood2: #a8693a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--amber); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+.script { font-family: "Leckerli One", Georgia, serif; font-weight: normal; color: var(--cream); }
+
+/* the wooden ends, as on the screen */
+.woodbar { height: 14px; background: linear-gradient(90deg, var(--wood1), var(--wood2) 30%, var(--wood1) 55%, var(--wood2) 80%, var(--wood1)); }
+
+header.hero { padding: 64px 0 40px; text-align: center; }
+.hero h1 { font-size: clamp(56px, 11vw, 112px); line-height: 1; margin: 0 0 6px; text-shadow: 0 3px 0 #000; }
+.hero .tag { font-size: clamp(18px, 2.4vw, 23px); color: var(--cream); margin: 0 auto 26px; max-width: 760px; }
+.leds { display: flex; gap: 10px; justify-content: center; margin: 0 0 30px; }
+.leds i { width: 30px; height: 22px; background: var(--red); border-radius: 3px; box-shadow: 0 0 12px rgba(255,60,60,.55), inset 0 -3px 0 rgba(0,0,0,.25); }
+.leds i:nth-child(3n) { background: #5a1012; box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
+.buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 13px 26px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 17px; }
+.btn.main { background: var(--red); color: #fff; box-shadow: 0 4px 0 #7d1015; }
+.btn.main:hover { background: var(--red2); }
+.btn.ghost { border: 2px solid var(--line); color: var(--cream); }
+.btn.ghost:hover { border-color: var(--amber); }
+.note { color: var(--dim); font-size: 14px; margin-top: 14px; }
+
+.strip { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 42px 0 0; }
+.strip img { width: 132px; border-radius: 6px; border: 1px solid var(--line); }
+img.screen { image-rendering: pixelated; }
+
+section { padding: 54px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 44px; margin: 0 0 8px; }
+.lead-in { color: var(--dim); max-width: 760px; margin: 0 0 30px; }
+
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+.point { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.point b { color: var(--cream); display: block; margin-bottom: 4px; }
+
+.inst { display: grid; grid-template-columns: 240px 1fr; gap: 30px; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 12px; padding: 24px; margin: 0 0 22px; }
+.inst img { width: 240px; height: 240px; border-radius: 6px; border: 1px solid #000; }
+.inst h3 { font-size: 34px; margin: 0 0 2px; }
+.inst .what { margin: 0 0 12px; }
+.inst audio { width: 100%; margin: 4px 0 14px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; }
+.kinds span { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 2px 9px; font-size: 14px; color: var(--cream); }
+.kinds span.on { border-color: var(--red); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { color: var(--amber); white-space: nowrap; font-weight: 600; width: 1%; }
+
+.rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 24px; }
+.rack div { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: center; }
+.rack b { display: block; color: var(--cream); }
+.rack small { color: var(--dim); }
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.chip { border-radius: 8px; padding: 10px 12px; background: var(--panel2); border-left: 6px solid; }
+.chip b { display: block; color: var(--cream); }
+.chip small { color: var(--dim); }
+
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+ol.steps li { counter-increment: s; position: relative; padding: 0 0 18px 54px; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%;
+                      background: var(--red); color: #fff; font-weight: 700; display: grid; place-items: center; }
+.warn { background: #2a1712; border: 1px solid #6b2a1c; border-radius: 10px; padding: 14px 18px; margin: 10px 0 0; }
+code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 15px; }
+
+footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
+footer p { margin: 0 0 8px; }
+
+@media (max-width: 560px) {
+  .strip img { width: calc(33% - 10px); height: auto; }
+  .btn { padding: 12px 18px; }
+}
+@media (max-width: 720px) {
+  .inst { grid-template-columns: 1fr; }
+  .inst img { margin: 0 auto; }
+  .rack { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="woodbar"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <h1 class="script">Vintage37</h1>
+    <p class="tag">Free firmware that turns the <b>M-VAVE SMK-37 Elite</b> into a vintage keyboard: string ensemble, electric pianos, organs, a lead synth, a soundboard and a Mini Pops rhythm machine.</p>
+    <div class="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="buttons">
+      <a class="btn main" href="https://github.com/Swamp82/SolinaSMK/releases/latest">Download the firmware</a>
+      <a class="btn ghost" href="#sounds">Hear it</a>
+      <a class="btn ghost" href="https://github.com/Swamp82/SolinaSMK">Source on GitHub</a>
+    </div>
+    <p class="note">For the SMK-37 <b>Elite</b>. Free and open source (GPL-3.0). Read <a href="#install">the install notes</a> first.</p>
+    <div class="strip">
+      <img class="screen" src="img/strings.png" alt="Strings screen" width="132" height="132">
+      <img class="screen" src="img/piano.png" alt="Piano screen" width="132" height="132">
+      <img class="screen" src="img/organ.png" alt="Organ screen" width="132" height="132">
+      <img class="screen" src="img/minipops.png" alt="Mini Pops screen" width="132" height="132">
+      <img class="screen" src="img/lead.png" alt="Lead screen" width="132" height="132">
+      <img class="screen" src="img/soundboard.png" alt="Soundboard screen" width="132" height="132">
+      <img class="screen" src="img/mixer.png" alt="Mixer screen" width="132" height="132">
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 class="script">How it plays</h2>
+    <p class="lead-in">Two instruments at a time, split across the keyboard, with the rhythm machine running alongside. Everything is synthesised on the keyboard's own chip; there are no samples.</p>
+    <div class="points">
+      <div class="point"><b>Two slots, one split</b>Instrument 1 plays below the split, instrument 2 above it. Put the same instrument in both, or leave one empty, and it gets the whole keyboard.</div>
+      <div class="point"><b>One button per instrument</b>ARP strings, NOTE REPEAT piano, SCALE lead, CHORD organ, PATCH soundboard. A lit button is in the rack; press it again to take it out.</div>
+      <div class="point"><b>Four screens</b>FADER BANK steps through Mini Pops, Instrument 1, Instrument 2 and the Mixer. Faders wait until they reach the value shown, so nothing jumps.</div>
+      <div class="point"><b>Stage piano layout</b>On the piano and the organ: K2 TYPE, K3 VARIATION, K4 DRIVE, K5 BASS, K6 TREBLE, K8 VOLUME.</div>
+    </div>
+  </div>
+</section>
+
+<section id="sounds">
+  <div class="wrap">
+    <h2 class="script">The instruments</h2>
+    <p class="lead-in">Every demo below was recorded from the firmware itself, running its real sound engine on a computer.</p>
+
+    <div class="inst">
+      <img class="screen" src="img/strings.png" alt="The strings screen" width="240" height="240">
+      <div>
+        <h3 class="script">Strings</h3>
+        <p class="what">A 1970s divide-down string ensemble in the spirit of the Solina, with its ensemble chorus, a phaser and reverb. Every key sounds: no voice limit.</p>
+        <audio controls preload="none" src="audio/strings.mp3"></audio>
+        <div class="kinds"><span>Contrabass</span><span>Cello</span><span>Viola</span><span>Violin</span><span>Trumpet</span><span>Horn</span><span>Modulation</span><span>Phaser</span><span>Vintage mode</span></div>
+        <table>
+          <tr><td>Top pads</td><td>the eight stops, bright red when on</td></tr>
+          <tr><td>Faders</td><td>bass volume, crescendo, sustain, volume</td></tr>
+          <tr><td>Knobs</td><td>tune, phaser rate, tone, ensemble depth and speed, reverb, split</td></tr>
+          <tr><td>&lt; &gt;</td><td>six presets; FX: the deeper, darker VINTAGE ensemble</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="inst">
+      <img class="screen" src="img/piano.png" alt="The piano screen" width="240" height="240">
+      <div>
+        <h3 class="script">Piano</h3>
+        <p class="what">Four types with four variations each, eight notes at a time, brighter the harder you play.</p>
+        <audio controls preload="none" src="audio/pianos.mp3"></audio>
+        <div class="kinds"><span class="on">Rhodes</span><span>Stage</span><span>Suitcase</span><span>Dyno</span><span>Mellow</span></div>
+        <div class="kinds"><span class="on">Wurlitzer</span><span>200A</span><span>Mellow</span><span>Bark</span><span>140B</span></div>
+        <div class="kinds"><span class="on">Clavinet</span><span>Clav C</span><span>Bright</span><span>Muted</span><span>Funk Wah</span></div>
+        <div class="kinds"><span class="on">Piano</span><span>Grand</span><span>Bright</span><span>Upright</span><span>Mellow</span></div>
+        <table>
+          <tr><td>Pads</td><td>1-4 the type, 5-8 the variation</td></tr>
+          <tr><td>Faders</td><td>tone, bell / bark / pluck / hammer, decay, tremolo / wah / detune</td></tr>
+          <tr><td>Knobs</td><td>type, variation, drive, bass, treble, speed, volume</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="inst">
+      <img class="screen" src="img/organ.png" alt="The organ screen" width="240" height="240">
+      <div>
+        <h3 class="script">Organ</h3>
+        <p class="what">Three organs with drawbar faders. The Hammond has key click, percussion that only strikes from detached notes, and a rotary speaker that speeds up and slows down like the real thing.</p>
+        <audio controls preload="none" src="audio/organs.mp3"></audio>
+        <div class="kinds"><span class="on">Hammond</span><span>Jazz</span><span>Rock</span><span>Full</span><span>Ballad</span></div>
+        <div class="kinds"><span class="on">Vox Continental</span><span>Classic</span><span>Flute</span><span>Full</span><span>Garage</span></div>
+        <div class="kinds"><span class="on">Farfisa</span><span>Compact</span><span>Flute</span><span>Trumpet</span><span>All Tabs</span></div>
+        <table>
+          <tr><td>Pads</td><td>1-3 the type, 5-8 the variation, 9 rotary slow / fast or vibrato</td></tr>
+          <tr><td>Faders</td><td>the footages: 16', 8', 4' and the high ones</td></tr>
+          <tr><td>Knobs</td><td>type, variation, drive, bass, treble, rotary or vibrato depth, volume</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="inst">
+      <img class="screen" src="img/minipops.png" alt="The Mini Pops screen" width="240" height="240">
+      <div>
+        <h3 class="script">Mini Pops</h3>
+        <p class="what">A Korg Mini Pops 7 style rhythm machine, using Joakim Eriksson's engine from fm1-dock: twenty rhythms, combinable, with its own reverb.</p>
+        <audio controls preload="none" src="audio/minipops.mp3"></audio>
+        <table>
+          <tr><td>Pads</td><td>1-10 rhythms (hold one and press another to combine), 11-12 presets, 15 A / B, 16 tap tempo</td></tr>
+          <tr><td>Faders</td><td>quijada, guiro, tambourine, balance</td></tr>
+          <tr><td>Buttons</td><td>PLAY starts and stops it from any screen, SEQ jumps to it and back</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="inst">
+      <img class="screen" src="img/lead.png" alt="The lead synth screen" width="240" height="240">
+      <div>
+        <h3 class="script">Lead</h3>
+        <p class="what">A one-note synth for spacey melodies: two oscillators, noise, a 24 dB filter, glide, and a tape echo in time with the rhythm. Plus wind and waves.</p>
+        <audio controls preload="none" src="audio/lead.mp3"></audio>
+        <div class="kinds"><span>Solo Lead</span><span>Whistle</span><span>Hollow</span><span>Bass</span><span>Fifths</span><span>Sweep</span><span>Bubbles</span><span>Laser</span><span>Wind</span></div>
+        <table>
+          <tr><td>Faders</td><td>cutoff, resonance, glide, echo</td></tr>
+          <tr><td>Knobs</td><td>echo repeats, volume, envelope, attack, release, vibrato, octave</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="inst">
+      <img class="screen" src="img/soundboard.png" alt="The soundboard screen" width="240" height="240">
+      <div>
+        <h3 class="script">Soundboard</h3>
+        <p class="what">Twelve hits on the pads, in the manner of a sampler pad box, all made from oscillators and noise. The keys play the last pad you hit, at pitch.</p>
+        <audio controls preload="none" src="audio/soundboard.mp3"></audio>
+        <div class="kinds"><span>Kick</span><span>Snare</span><span>Clap</span><span>Hat</span><span>Tom</span><span>808 Boom</span><span>Zap</span><span>Riser</span><span>Siren</span><span>Horn</span><span>Stab</span><span>Vinyl</span></div>
+        <table>
+          <tr><td>Faders</td><td>pitch, decay, DJ filter, lo-fi</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="script">The rack</h2>
+    <p class="lead-in">FADER BANK steps through four screens. Pads 13-16 do the same thing on every one of them.</p>
+    <div class="rack">
+      <div><b>Mini Pops</b><small>the rhythm machine</small></div>
+      <div><b>Instrument 1</b><small>below the split</small></div>
+      <div><b>Instrument 2</b><small>from the split up</small></div>
+      <div><b>Mixer</b><small>both levels, drums, room</small></div>
+    </div>
+    <div class="chips">
+      <div class="chip" style="border-color:#d8262f"><b>Pad 13</b><small>instrument 1; hold it and press a key to move the split</small></div>
+      <div class="chip" style="border-color:#f0a030"><b>Pad 14</b><small>instrument 2, the same way</small></div>
+      <div class="chip" style="border-color:#a86a20"><b>Pad 15</b><small>the Mini Pops</small></div>
+      <div class="chip" style="border-color:#8d1a1a"><b>Pad 16</b><small>tap tempo, blinking on the beat</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2 class="script">Install</h2>
+    <ol class="steps">
+      <li><b>Back up your keyboard first</b> with <a href="https://github.com/Swamp82/SKM37_Uploader">SMK-37 Uploader</a> (Windows).</li>
+      <li><b>Download</b> <code>vintage37-smk37-elite.fwsc</code> from the <a href="https://github.com/Swamp82/SolinaSMK/releases/latest">latest release</a>.</li>
+      <li><b>Install it</b> with SMK-37 Uploader, keyboard connected by USB. It restarts by itself and shows up as the MIDI port <code>Vintage37 SMK</code>.</li>
+    </ol>
+    <div class="warn"><b>At your own risk.</b> This is unofficial firmware for the SMK-37 <b>Elite</b> only. To go back, use M-VAVE's own updater with the Elite's factory package. Never write an Uploader backup straight to the chip. If the keyboard doesn't start, hold <b>OCT−</b> while switching it on for USB rescue. The factory calibration is never touched.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><span class="script" style="font-size:22px">Vintage37</span> &nbsp;by Swamp82, written with Claude. It began as Popstrings. Free software under the GPL-3.0; source and full credits on <a href="https://github.com/Swamp82/SolinaSMK">GitHub</a>.</p>
+    <p>Built on <a href="https://github.com/zvenson/dinghy">Dinghy</a>. The Mini Pops engine is Joakim Eriksson's, from <a href="https://github.com/joakimeriksson/fm1-dock">fm1-dock</a>. Logo font: Leckerli One by Gesine Todt (SIL Open Font License).</p>
+    <p>M-VAVE, Solina, Rhodes, Wurlitzer, Clavinet, Hammond, Vox, Farfisa, Korg and Mini Pops are trademarks of their owners and are named only to describe the sounds. Vintage37 is not made or endorsed by any of them.</p>
+  </div>
+</footer>
+<div class="woodbar"></div>
+</body>
+</html>

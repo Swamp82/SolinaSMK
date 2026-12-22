@@ -34,3 +34,6 @@ complete source under the same licence too.
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"
 belong to their owners. "Solina", "Eminent", "ARP", "Behringer", "Korg" and "Mini Pops" belong to
 theirs, and are used only to say what the sound is after. Vintage37 is not made or endorsed by any of them.
+
+The web page (`docs/index.html`, its pictures and sound) is the project's own, under the same licence. Its logo font,
+Leckerli One by Gesine Todt, is under the SIL Open Font License 1.1 (`docs/fonts/OFL.txt`).
