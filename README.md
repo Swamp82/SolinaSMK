@@ -1,7 +1,7 @@
-# Popstrings
+# Vintage37
 
-A 1970s string ensemble in the spirit of the Solina, an electric piano, a lead synth, a soundboard, and a Mini Pops 7
-rhythm machine beside them, as firmware for the **M-VAVE SMK-37 Elite**. Two instruments are in the rack at a time. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
+Vintage keys for the **M-VAVE SMK-37 Elite**: a 1970s string ensemble in the spirit of the Solina, four pianos, three organs, a lead synth, a soundboard and a Mini Pops 7
+rhythm machine, as firmware (it began as Popstrings). Two instruments are in the rack at a time. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
 **Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and
 effect on, the drums running and a big chord held, the processor reached 44 % (before the drums had their own reverb).
@@ -121,10 +121,10 @@ presets are saved by themselves, three seconds after the last sound.
 ## Install
 
 Custom firmware is at your own risk. **Make a full backup first** with
-[SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `popstrings-smk37-elite.fwsc` (from the
+[SMK-37 Uploader](https://github.com/Swamp82/SKM37_Uploader), then install `vintage37-smk37-elite.fwsc` (from the
 Actions page's latest build, or a release) with it, or with `python3 tools/fm1_install.py FILE`.
 
-The keyboard shows up as the MIDI port "Popstrings SMK". (Until 1.0.1 this was Strings-37. Its 1.0 called the port
+The keyboard shows up as the MIDI port "Vintage37 SMK". (Until 1.0.1 this was Strings-37. Its 1.0 called the port
 "Strings-37", which most installers do not recognise: update from 1.0 with `python3 tools/fm1_install.py FILE`.)
 
 The way back: M-VAVE's updater with the Elite's own package. Never write an Uploader backup to the chip as it is: its

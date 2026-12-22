@@ -23,7 +23,7 @@
 #endif
 
 #ifndef APP_NAME
-#define APP_NAME "POPSTRINGS"
+#define APP_NAME "VINTAGE37"
 #endif
 #ifndef APP_VER
 #define APP_VER "0.0"

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * Popstrings - the sound: a 1970s divide-down string ensemble. Integers only; runs in the audio interrupt.
+ * Vintage37 - the sound: a 1970s divide-down string ensemble. Integers only; runs in the audio interrupt.
  *
  *   masters      twelve phases, one per pitch class; every octave is the master shifted left, so the octaves of a note
  *                are phase-locked, as behind a top-octave divider. Every key sounds: there is no voice count

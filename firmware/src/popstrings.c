@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * Popstrings: a 1970s string ensemble, a rhythm machine and more for the M-VAVE SMK-37 (made for the Elite), on Dinghy's
+ * Vintage37 (it began as Popstrings): a 1970s string ensemble, a rhythm machine, piano, organ and more for the M-VAVE SMK-37 (made for the Elite), on Dinghy's
  * platform (platform.c). Two instruments at a time (rig.h, fronts.h): the strings (str_engine.h), the piano (piano.h), the lead
  * (lead.h), the soundboard (board.h); the Mini Pops (pops.h). The screen str_screen.h; this file is the strings' panel, MIDI
  * and what is kept.
@@ -23,13 +23,13 @@
  *   MIDI in       notes, bend, wheel, sustain pedal, program 1-6, and the CCs of midi_cc() */
 #include <stdint.h>
 #ifndef APP_NAME
-#define APP_NAME "POPSTRINGS"
+#define APP_NAME "VINTAGE37"
 #endif
 static void app_idle(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in */
 #include "platform.c"
 #if !BOARD_SMK37
-#error "Popstrings is for the SMK-37: build with BOARD=smk37"
+#error "Vintage37 is for the SMK-37: build with BOARD=smk37"
 #endif
 #include "smk_wheel.h"
 

@@ -1,4 +1,4 @@
-# Popstrings: build the SMK-37 Elite package and run the tests on every push; a tag vX.Y also publishes a release.
+# Vintage37: build the SMK-37 Elite package and run the tests on every push; a tag vX.Y also publishes a release.
 # The JieLi toolchain comes from pkgman.jieliapp.com (tools/get_toolchain.sh), the AC79 SDK from gitee.com (after
 # Dinghy's workflow).
 name: build
@@ -44,11 +44,11 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           BOARD=smk37 MODEL=elite sh build.sh --release "${GITHUB_REF_NAME#v}"
-          rm build/popstrings-smk37-elite.fwsc
+          rm build/vintage37-smk37-elite.fwsc
       - uses: actions/upload-artifact@v4
         with:
-          name: popstrings-smk37-elite
-          path: build/popstrings*.fwsc
+          name: vintage37-smk37-elite
+          path: build/vintage37*.fwsc
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -60,4 +60,4 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/popstrings-*.fwsc
+          files: build/vintage37-*.fwsc

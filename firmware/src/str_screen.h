@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Swamp82
- * Popstrings - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
+ * Vintage37 - the screen: the instrument's front. Black, wooden ends, eight red switches with a light above each, four
  * sliders, what was touched last in big letters, the octave / split / channel below. FADER BANK slides the next front
  * in from the side: the rhythm machine, the two instruments (each with its slot's number), the mixer. Redraws only what
  * changed. */
@@ -375,7 +375,7 @@ static void screen_draw(void)                   /* at most one part a pass: the 
             static const logo_t *const L[NINST + 3u] = {&LOGO_STR, &LOGO_PNO, &LOGO_LEAD, &LOGO_ORG, &LOGO_BRD, &LOGO_MIX, 0, &LOGO_POP, &LOGO_MIX};
             if (L[scr_front]) draw_logo(L[scr_front], 3);
         }
-        if (scr_front == I_STR) draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
+        if (scr_front == I_STR) draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "Vintage37  v" APP_VER, C_LABEL, 1);
         if (scr_page == PG_I1 || scr_page == PG_I2) draw_text_box(WOOD + 2, 10, 20, &FONT_L, scr_page == PG_I1 ? "1" : "2", C_LED, 1);
         return;
     }

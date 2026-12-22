@@ -305,5 +305,5 @@ MP_HOT void mp_render(mp_t *m, int32_t *out, uint32_t n)
         out[2 * i] += s;
         out[2 * i + 1] += s;
     }
-    if (!any && m->bal_lp > -16 && m->bal_lp < 16) m->bal_lp = 0;   /* (Popstrings: rounding held it a little under 0 for ever) */
+    if (!any && m->bal_lp > -16 && m->bal_lp < 16) m->bal_lp = 0;   /* (Vintage37: rounding held it a little under 0 for ever) */
 }
