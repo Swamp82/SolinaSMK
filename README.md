@@ -3,7 +3,7 @@
 Vintage keys for the **M-VAVE SMK-37 Elite**: a 1970s string ensemble in the spirit of the Solina, four pianos, three organs, a lead synth, a soundboard and a Mini Pops 7
 rhythm machine, as firmware (it began as Popstrings). Two instruments are in the rack at a time. Built on [Dinghy](https://github.com/zvenson/dinghy). GPL-3.0.
 
-**Hear it and see the controls:** <https://swamp82.github.io/SolinaSMK/>
+**Hear it and see the controls:** <https://swamp82.github.io/Vintage37/>
 
 **Status:** the strings are played on an SMK-37 Elite (the one with the newer UC25HQ80 flash chip). With every stop and
 effect on, the drums running and a big chord held, the processor reached 44 % (before the drums had their own reverb).
