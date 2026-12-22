@@ -45,7 +45,7 @@ On another screen a fader waits until it meets the value there, so nothing jumps
 
 **The mixer's pads** say where the keys go: **1 FOLLOW** (the instrument shown, or shown last), **2 SPLIT** (instrument 1
 below, 2 from the split up; hold pad 2 and press a key to put the split there), **3 LAYER** (both). Its knobs stay with
-the screen before it. `<` `>`, FX and the strings' knobs are the strings' wherever they are.
+the screen before it. `<` `>` and FX are the strings' wherever you are.
 
 ### The rhythm machine
 
