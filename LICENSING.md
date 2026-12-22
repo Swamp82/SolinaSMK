@@ -37,3 +37,6 @@ theirs, and are used only to say what the sound is after. Vintage37 is not made 
 
 The web page (`docs/index.html`, its pictures and sound) is the project's own, under the same licence. Its logo font,
 Leckerli One by Gesine Todt, is under the SIL Open Font License 1.1 (`docs/fonts/OFL.txt`).
+
+The browser installer's scripts, `docs/install/fm1ota.js` and `docs/install/fm1pkg.js`, are Felucca's (Copyright (C) 2026
+Leo Kuroshita (@kurogedelic), Hügelton Instruments; GPL-3.0-only), as OrGigs carries them, unchanged.

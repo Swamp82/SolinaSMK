@@ -5,7 +5,7 @@
 The fake device is the one in web/test_web.mjs: identity on the handshake,
 then "device asks, host answers" reads of the logical image. Run from the repo root:
   python3 tests/install_test.py
-Also checks logical_image/product_of against web/fm1pkg.js (needs node, web/ and
+Also checks logical_image/product_of against docs/install/fm1pkg.js, the web installer's (needs node and
 build/vintage37.fwsc, skipped otherwise: Dinghy has no web installer of its own; from genkigenki/sloop-fm1 smk37), the SMK-37 Pro identities, and the 20 / 36 block
 deinterleave against the stock SMK-37 Pro packages (a directory named by SMK_STOCK_DIR, skipped when unset)."""
 import io
@@ -377,12 +377,12 @@ def against_js():
     for f in [clean, *sorted((ROOT / "build").glob("vintage37*-smk37*.fwsc"))]:   # (every package built)
         if f.exists():
             ok(I.LOADER_MARK in f.read_bytes(), f"{f.name} carries the Felucca loader marker")
-    if not shutil.which("node") or not clean.exists() or not (ROOT / "web/fm1pkg.js").exists():
-        print("logical image vs fm1pkg.js: skipped (needs node, web/fm1pkg.js and build/vintage37.fwsc; Dinghy has no web/)")
+    if not shutil.which("node") or not clean.exists() or not (ROOT / "docs/install/fm1pkg.js").exists():
+        print("logical image vs fm1pkg.js: skipped (needs node, docs/install/fm1pkg.js and build/vintage37.fwsc)")
         return
     js = ("import { logicalImage, productOf } from %r; import { readFileSync } from 'node:fs';"
           "const p = readFileSync(process.argv[1]); process.stderr.write(productOf(p));"
-          "process.stdout.write(logicalImage(p));") % str(ROOT / "web/fm1pkg.js")
+          "process.stdout.write(logicalImage(p));") % (ROOT / "docs/install/fm1pkg.js").as_uri()
     r = subprocess.run(["node", "--input-type=module", "-e", js, str(clean)], capture_output=True, check=True)
     raw = clean.read_bytes()
     ok(I.logical_image(raw) == r.stdout and I.product_of(raw) == r.stderr.decode(),
@@ -413,7 +413,7 @@ ok(len(names) == 2 and all(int(n) == 2 + 2 * len(s) for (n, _), s in zip(desc, n
 ok(all(re.search(r"fm-1|smk|felucca", s, re.I) for s in names), "USB names: known to every installer")
 
 def starrykey():
-    """a 21-character identity ("STARRYKEY-37 PLAY_016"): the device's and the package's (as web/fm1pkg.js)"""
+    """a 21-character identity ("STARRYKEY-37 PLAY_016"): the device's and the package's (as docs/install/fm1pkg.js)"""
     def pkg(product, blocks, size=0x3000):
         img = bytearray((i * 7) & 0xFF for i in range(size))
         data = bytes(img[0x400:])

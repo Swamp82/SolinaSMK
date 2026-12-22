@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Vintage37 on the SMK-37 Elite</title>
+<style>
+@font-face { font-family: "Leckerli One"; src: url("../fonts/LeckerliOne-Regular.ttf") format("truetype"); font-display: swap; }
+:root { --bg: #120d0a; --panel: #1c1511; --panel2: #241b15; --line: #3a2c22; --cream: #f3e6c8; --text: #e8dcc4; --dim: #a8977d;
+        --red: #d8262f; --red2: #ff4a4a; --amber: #f0a030; --wood1: #7a4a26; --wood2: #a8693a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--amber); }
+.woodbar { height: 14px; background: linear-gradient(90deg, var(--wood1), var(--wood2) 30%, var(--wood1) 55%, var(--wood2) 80%, var(--wood1)); }
+main { max-width: 820px; margin: 0 auto; padding: 40px 22px 60px; }
+.script { font-family: "Leckerli One", Georgia, serif; font-weight: normal; color: var(--cream); }
+h1 { font-size: clamp(44px, 8vw, 72px); line-height: 1.05; margin: 0 0 4px; }
+h2 { font-size: 34px; margin: 38px 0 10px; }
+.small { color: var(--dim); font-size: 14px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin: 24px 0; }
+#go { background: var(--red); color: #fff; border: 0; border-radius: 8px; padding: 14px 34px; font-size: 19px; font-weight: 700;
+      box-shadow: 0 4px 0 #7d1015; cursor: pointer; }
+#go:hover:not(:disabled) { background: var(--red2); }
+#go:disabled { background: #4a2a2a; box-shadow: none; cursor: default; color: #b9a; }
+progress { display: block; width: 100%; height: 14px; margin: 18px 0 10px; accent-color: var(--red); }
+#status { min-height: 1.6em; color: var(--cream); font-weight: 600; }
+details { margin-top: 10px; }
+summary { color: var(--dim); cursor: pointer; }
+pre { background: #0b0806; border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 260px; overflow: auto;
+      font-size: 13px; white-space: pre-wrap; }
+ul li { margin: 0 0 8px; }
+.warn { background: #2a1712; border-color: #6b2a1c; }
+code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="woodbar"></div>
+<main>
+  <p class="small"><a href="../">&larr; Vintage37</a></p>
+  <h1 class="script">Install Vintage37</h1>
+  <p class="small" id="ver"></p>
+  <p>Installs Vintage37 on an <b>M-VAVE SMK-37 Elite</b> over USB, right from this page.</p>
+
+  <div class="box">
+    <button id="go" disabled>Install</button>
+    <progress id="bar" max="100" value="0"></progress>
+    <div id="status"></div>
+    <details><summary>Details</summary><pre id="log"></pre></details>
+  </div>
+
+  <h2 class="script">Before you start</h2>
+  <ul>
+    <li><b>Make a backup first</b> with <a href="https://github.com/Swamp82/SKM37_Uploader">SMK-37 Uploader</a> (Windows).</li>
+    <li>Use <b>Chrome, Edge or Firefox</b> on a computer, and allow MIDI access with <b>SysEx</b> when asked (Firefox asks
+      to add a site permission for it).</li>
+    <li><b>Windows, first install over M-VAVE's own firmware: use Firefox.</b> Chrome and Edge freeze when the keyboard
+      switches to update mode (a bug of theirs on Windows with the stock firmware's three MIDI ports). Updating Vintage37
+      works in all three.</li>
+    <li>Connect <b>only this keyboard</b>, with a USB <b>data</b> cable. Close other programs that use its MIDI port (DAWs,
+      M-VAVE's app, SMK-37 Uploader, other browser tabs).</li>
+    <li>Updating Vintage37 keeps your settings. Coming from another firmware, Vintage37 starts fresh.</li>
+    <li>Don't unplug the keyboard while it installs. If the write is cut off, plug it in again and press Install: it goes
+      on where it stopped.</li>
+  </ul>
+
+  <div class="box warn">
+    <p style="margin-top:0"><b>At your own risk.</b> For the SMK-37 <b>Elite</b> only. It needs M-VAVE's own firmware V016
+      (or a custom firmware) before the first install; update an older one with M-VAVE's updater first.</p>
+    <p style="margin-bottom:0"><b>Going back:</b> M-VAVE's own updater with the Elite's factory package. Never write an
+      Uploader backup straight to the chip. If the keyboard doesn't start, hold <b>OCT&minus;</b> while switching it on: it
+      starts in USB rescue mode, ready for an installer. The factory calibration is never touched.</p>
+  </div>
+
+  <p class="small" style="margin-top:28px">Vintage37 is free software under the GPL-3.0. The update protocol and this
+    page's installer are Felucca's (Leo Kuroshita, H&uuml;gelton Instruments), as carried by OrGigs.
+    <a href="https://github.com/Swamp82/SolinaSMK">Source</a></p>
+</main>
+<div class="woodbar"></div>
+<script type="module">
+import { logicalImage, productOf } from "./fm1pkg.js";
+import { Updater, IS_OTA, SMK_MODELS, needsStockUpdate, packageFor } from "./fm1ota.js";
+
+const $ = (id) => document.getElementById(id);
+const meta = { version: "2.0", packages: [{ product: "SMK-37 Elite_960", pkg: "vintage37-smk37-elite.fwsc" }] };
+let image = null;
+const TEXT = {
+  nomidi: "This browser has no Web MIDI: use Chrome, Edge or Firefox on a computer.",
+  winChrome: "Use Firefox for this install: on Windows, Chrome and Edge freeze when M-VAVE's firmware switches to update mode.",
+  denied: "MIDI access was refused. Allow MIDI (with SysEx) for this page and try again.",
+  notfound: "No SMK-37 found. Check the USB data cable and close other programs that use its MIDI port.",
+  nopkg: "Vintage37 is for the SMK-37 Elite. This keyboard reports: ",
+  needV016: "This SMK-37 runs M-VAVE firmware older than V016. Update it with M-VAVE's updater first. It reports: ",
+  model: "This package is for another model: ",
+  loadfail: "The firmware could not be loaded: ",
+  badpkg: "The firmware on this site is damaged: ",
+  start: "Checking the package on the keyboard ...",
+  verify: "Checking the package on the keyboard ...",
+  loader: "Switching to update mode ...",
+  write: "Writing ... don't unplug.",
+  dropped: "The connection dropped. Plug the keyboard in again: it goes on by itself.",
+  resume: "Writing again, try ",
+  reboot: "Restarting ...",
+  done: "Done. Vintage37 is installed.",
+  stopped: "The keyboard stopped. Plug it in again and press Install to go on.",
+  lost: "The keyboard was disconnected. Plug it in again and press Install to go on.",
+  noloader: "The update mode did not appear. Plug the keyboard in again and press Install: it stays in update mode until it is finished.",
+  noreturn: "The keyboard did not come back. Switch it off and on.",
+  mismatch: "Installed, but the keyboard reports another firmware: ",
+  error: "Error: ",
+  leave: "Vintage37 is being installed. Leave the page anyway?",
+};
+const WIN_CHROMIUM = /Windows/.test(navigator.userAgent || "") && /Chrome\//.test(navigator.userAgent || "") && !/Firefox\//.test(navigator.userAgent || "");
+const stockSmk = (id) => !IS_OTA(id) && SMK_MODELS.includes(id.model) && id.version > 0 && id.version < 100;
+const say = (k, arg = "") => { $("status").textContent = (TEXT[k] || "") + arg; };
+const log = (t) => { $("log").textContent += t + "\n"; };
+let writing = false;
+const lock = (on) => { writing = on; $("go").disabled = on || !navigator.requestMIDIAccess; };
+window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = TEXT.leave; } });
+
+$("ver").textContent = `Version ${meta.version} · ${meta.packages.map((p) => p.product).join(", ")}`;
+if (!navigator.requestMIDIAccess) say("nomidi");
+else $("go").disabled = false;
+
+async function imageFor(entry) {
+  if (image) return image;
+  const r = await fetch(entry.pkg, { cache: "no-cache" });
+  if (!r.ok) throw Object.assign(new Error(`${entry.pkg}: HTTP ${r.status}`), { code: "loadfail", detail: `HTTP ${r.status}` });
+  const pkg = new Uint8Array(await r.arrayBuffer());
+  if (productOf(pkg) !== entry.product) throw Object.assign(new Error(entry.product), { code: "badpkg", detail: entry.product });
+  image = logicalImage(pkg);
+  return image;
+}
+
+// the bar: the running firmware's check takes the first 5 %, the loader's write the rest
+const step = (k, a) => {
+  log(`${k} ${a ?? ""}`);
+  if (k === "verify") $("bar").value = Math.min(5, a * 5 / 80);
+  if (k === "write") $("bar").value = 5 + a * 0.95;
+  if (k === "done") $("bar").value = 100;
+  if (k === "resume") say(k, `${a}`);
+  else say(k);
+};
+
+$("go").addEventListener("click", async () => {
+  if (writing) return;
+  lock(true);
+  $("bar").value = 0;
+  let midi;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { say("denied"); lock(false); return; }
+  try {
+    const up = new Updater(midi, log, { refresh: () => navigator.requestMIDIAccess({ sysex: true }) });
+    const dev = await up.find();
+    if (!dev) { say("notfound"); return; }
+    dev.link.close();
+    log(`found ${dev.id.text} on ${dev.name}`);
+    const entry = packageFor(meta.packages, dev.id.model);
+    if (!entry) { say("nopkg", dev.id.text); return; }
+    if (!IS_OTA(dev.id) && needsStockUpdate(dev.id)) { say("needV016", dev.id.text); return; }
+    const img = await imageFor(entry);
+    if (IS_OTA(dev.id)) { say((await up.resume(img, step, entry.product)) ? "done" : "stopped"); return; }
+    if (WIN_CHROMIUM && stockSmk(dev.id) && !confirm(`${dev.id.text} (M-VAVE's firmware) is connected. On Windows, Chrome and Edge `
+        + "freeze when it switches to update mode: use Firefox for this install. Try here anyway?")) { say("winChrome"); return; }
+    if (!confirm(`${dev.id.text} is connected. Install Vintage37 ${meta.version} on it?`)) { say(""); return; }
+    await up.install(img, entry.product, step);
+  } catch (e) {
+    if (e && e.code && TEXT[e.code]) say(e.code, e.detail || "");
+    else say("error", e && e.message);
+    log(String(e && e.stack || e));
+  } finally { lock(false); }
+});
+</script>
+</body>
+</html>
