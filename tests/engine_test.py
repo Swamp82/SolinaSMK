@@ -229,9 +229,23 @@ ok(db(at(hard, 1520, 1800)) > db(at(soft_, 1520, 1800)) + 8, f"... harder, loude
 _, m1 = spec(at(soft_, 1520, 1900)); f2, m2 = spec(at(hard, 1520, 1900))
 br = lambda m: m[(f2 > 1500) & (f2 < 8000)].sum() / m[(f2 > 300) & (f2 < 600)].sum()
 ok(br(m2) > 2 * br(m1), "... and brighter")
-x = render([*PNO, "1000 pad 1 100", "1050 pad 1 0", on(1500, 60), off(5500, 60)], 6000, 0)
+x = render([*PNO, "1000 pad 0 100", "1050 pad 0 0", on(1500, 60), off(5500, 60)], 6000, 0)
 lr = [db(at(x, a, a + 30)[:, 0:1]) - db(at(x, a, a + 30)[:, 1:2]) for a in range(2000, 3000, 30)]
-ok(max(lr) - min(lr) > 6, f"SUITCASE: it moves from side to side ({min(lr):.0f} .. {max(lr):.0f} dB)")
+ok(max(lr) - min(lr) > 3, f"RHODES: its tremolo moves it from side to side ({min(lr):.0f} .. {max(lr):.0f} dB)")
+x = render([*PNO, "1000 pad 1 100", "1050 pad 1 0", on(1500, 60), off(5500, 60)], 6000, 0)
+lv = [db(at(x, a, a + 30)) for a in range(2000, 3000, 30)]
+lr = [abs(db(at(x, a, a + 30)[:, 0:1]) - db(at(x, a, a + 30)[:, 1:2])) for a in range(2000, 3000, 30)]
+ok(max(lv) - min(lv) > 3 and max(lr) < 1, f"WURLITZER: its tremolo moves the level ({max(lv) - min(lv):.1f} dB), not the side")
+for pad, name in [(1, "WURLITZER"), (2, "CLAVINET"), (3, "PIANO")]:
+    s, h = [render([*PNO, f"1000 pad {pad} 100", f"1050 pad {pad} 0", f"1500 midi 0x90 69 {v}", off(3500, 69)], 6000, 0) for v in (40, 127)]
+    f = pitch(at(h, 1700, 2400), 400, 480)
+    _, m1 = spec(at(s, 1520, 1900)); f2, m2 = spec(at(h, 1520, 1900))
+    ok(abs(1200 * np.log2(f / 440)) < 8 and db(at(h, 1520, 1800)) > db(at(s, 1520, 1800)) + 8 and br(m2) > 1.5 * br(m1)
+       and np.abs(at(h, 5000, 5900)).max() < 4, f"{name} A4: {f:.1f} Hz, harder: louder and brighter, the damper ends it")
+ALL = ["550 btn 7"]                            # the piano alone in slot 1: the whole keyboard
+x = render([*ALL, "1000 pad 3 100", "1050 pad 3 0", on(1500, 40)], 2600, 0); y = render([*ALL, "1000 pad 3 100", "1050 pad 3 0", on(1500, 84)], 2600, 0)
+ok(db(at(x, 1600, 2500)[:, 0:1]) > db(at(x, 1600, 2500)[:, 1:2]) + 2 and db(at(y, 1600, 2500)[:, 1:2]) > db(at(y, 1600, 2500)[:, 0:1]) + 2,
+   "PIANO: low keys on the left, high on the right")
 chord = [on(1500, n) for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]
 x = render([*PNO, *[f"1500 midi 0x90 {n} 127" for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]], 3000, 0)
 ok(np.abs(x).max() < 32767, f"ten keys hard: peak {np.abs(x).max():.0f}")

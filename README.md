@@ -73,7 +73,7 @@ rings), a tine high above it, a thump, and the damper when you let go. Eight not
 
 | Control | What it does |
 | --- | --- |
-| **Pads 1-4** | RHODES, SUITCASE (with its stereo tremolo), DX PIANO, DARK |
+| **Pads 1-4** | RHODES (stereo tremolo), WURLITZER (its bark: harder, more; tremolo of the level), CLAVINET (pulse and pluck; WAH on fader 4), PIANO (two strings a key, hammer, low keys left) |
 | **Knobs** | K2 TREMOLO RATE, K3 VOLUME |
 
 ### The lead synth

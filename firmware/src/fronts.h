@@ -66,7 +66,7 @@ static const char *fad_name(uint32_t pg, uint32_t k)
     uint32_t f = front_of(pg);
     if (f == FR_POP) return POP_FAD[k];
     if (f == FR_MIX) return k < 2u ? INST_NAME[rig.slot[k]] : k == 2u ? "MINI POPS" : "ROOM";
-    return f == I_STR ? STR_FAD[k] : f == I_LEAD ? L_NAME[k] : f == I_PNO ? PNO_FAD[k] : f == I_BRD ? BRD_FAD[k] : "";
+    return f == I_STR ? STR_FAD[k] : f == I_LEAD ? L_NAME[k] : f == I_PNO ? pno_fad(k) : f == I_BRD ? BRD_FAD[k] : "";
 }
 static uint8_t fad_at[4], fad_on[4];            /* where it stands; 1: it has hold of its value. Another front: it waits until it
                                                  * meets the value there, so nothing jumps */
