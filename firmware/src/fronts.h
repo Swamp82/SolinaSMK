@@ -7,8 +7,8 @@
  * The keys: each note goes to the instruments the mode gives, and is let go there, whatever changed in between. */
 #pragma once
 enum { PG_POP, PG_I1, PG_I2, PG_MIX, NPAGE };
-#define FR_POP NINST                            /* a front: an instrument, or these */
-#define FR_MIX (NINST + 1u)
+#define FR_POP (NINST + 1u)                     /* a front: an instrument, I_NONE, or these */
+#define FR_MIX (NINST + 2u)
 static uint32_t page = PG_I1;                   /* the front that is shown: what the faders do */
 static uint32_t mode = I_STR;                   /* what the pads and knobs do: an instrument, or FR_POP */
 static uint32_t front_of(uint32_t pg) { return pg == PG_POP ? FR_POP : pg == PG_MIX ? FR_MIX : rig.slot[pg - PG_I1]; }
@@ -49,7 +49,7 @@ static void note_gate(uint32_t on, uint32_t note, uint32_t vel)
     }
     to = rig.keys == KM_LAYER ? 3u : rig.keys == KM_SPLIT ? (note < rig.split ? 1u : 2u) : 1u << rig.cur;
     for (i = 0; i < 2u; i++)
-        if (to >> i & 1u) { inst_on(rig.slot[i], note, vel); kdst[note] |= (uint8_t)(1u << rig.slot[i]); }
+        if (to >> i & 1u && rig.slot[i] < NINST) { inst_on(rig.slot[i], note, vel); kdst[note] |= (uint8_t)(1u << rig.slot[i]); }
 }
 static void all_off(void) { uint32_t i; for (i = 0; i < NINST; i++) inst_silent(i); }
 static uint32_t inst_level(uint32_t i)
@@ -89,7 +89,7 @@ static void fad_set(uint32_t k, uint32_t v)
     if (f == I_STR) { param_set(k, (int32_t)v); return; }
     if (f == FR_POP) { if (k < 3u) pop.now.lev[k] = (uint8_t)v; else pop.balance = (uint8_t)v; pop_change(); }
     else if (f == FR_MIX) {
-        if (k < 2u) level_set(rig.slot[k], v);
+        if (k < 2u) { if (rig.slot[k] == I_NONE) return; level_set(rig.slot[k], v); }
         else { if (k == 2u) pop.volume = (uint8_t)v; else pop.room = (uint8_t)v; pop_change(); }
     } else if (f == I_LEAD) { lead.now.p[k] = (uint8_t)v; lead_change(); }
     else if (f == I_PNO) { rig.pno.p[k] = (uint8_t)v; rig_change(); }
@@ -117,14 +117,24 @@ static void page_to(uint32_t p)
     if (p == PG_I1 || p == PG_I2) { put(put(t, p == PG_I1 ? "1: " : "2: "), INST_NAME[rig.slot[rig.cur]]); say(t); }
     else say("");
 }
-static void inst_pick(uint32_t i)               /* its button: to it if it is in; else in the slot shown (or shown last) */
+static void inst_pick(uint32_t i)               /* its button: in, it goes; else into the slot shown (elsewhere: an empty one, or the one
+                                                 * shown last) */
 {
     static char t[32];
     uint32_t s;
     if (!INST_READY[i]) { put(put(t, INST_NAME[i]), ": COMING"); say(t); return; }
-    for (s = 0; s < 2u; s++) if (rig.slot[s] == i) { page_to(PG_I1 + s); return; }
-    s = page == PG_I1 || page == PG_I2 ? page - PG_I1 : rig.cur;
-    inst_silent(rig.slot[s]);
+    for (s = 0; s < 2u; s++)
+        if (rig.slot[s] == i) {
+            inst_silent(i);
+            rig.slot[s] = I_NONE;
+            rig_change();
+            page_to(page);                      /* (its faders: nothing there now) */
+            put(put(t, INST_NAME[i]), " OFF"); say(t);
+            return;
+        }
+    if (page == PG_I1 || page == PG_I2) s = page - PG_I1;
+    else s = rig.slot[rig.cur] == I_NONE ? rig.cur : rig.slot[rig.cur ^ 1u] == I_NONE ? rig.cur ^ 1u : rig.cur;
+    if (rig.slot[s] < NINST) inst_silent(rig.slot[s]);
     rig.slot[s] = (uint8_t)i;
     rig_change();
     page_to(PG_I1 + s);
@@ -169,8 +179,11 @@ static void rig_load(void)
         rig.brd.p[B_PITCH] = 64; rig.brd.p[B_DECAY] = 64; rig.brd.p[B_FILTER] = 64; rig.brd.p[B_LOFI] = 0;
         rig.brd.volume = 100; rig.brd.last = 0;
     }
-    if (rig.slot[0] >= NINST || !INST_READY[rig.slot[0]]) rig.slot[0] = I_STR;
-    if (rig.slot[1] >= NINST || !INST_READY[rig.slot[1]] || rig.slot[1] == rig.slot[0]) rig.slot[1] = rig.slot[0] == I_PNO ? I_STR : I_PNO;
+    {
+        uint32_t s;
+        for (s = 0; s < 2u; s++) if (rig.slot[s] > I_NONE || (rig.slot[s] < NINST && !INST_READY[rig.slot[s]])) rig.slot[s] = I_NONE;
+        if (rig.slot[1] == rig.slot[0] && rig.slot[1] != I_NONE) rig.slot[1] = I_NONE;
+    }
     if (rig.keys >= NKM) rig.keys = KM_FOLLOW;
     if (rig.cur > 1u) rig.cur = 0;
     if (rig.pno.kind > 3u) rig.pno.kind = 0;

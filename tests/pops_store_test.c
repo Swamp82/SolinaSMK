@@ -36,7 +36,9 @@ int main(void)
     page_to(PG_I2); note_gate(1, 62, 100); ok(!gate[62] && pno_busy(), "... on 2: the piano");
     note_gate(0, 60, 0); note_gate(0, 62, 0); ok(!gate[60] && !pv[0].on && !pv[1].on, "each note let go where it went");
     inst_pick(I_LEAD); ok(rig.slot[1] == I_LEAD && page == PG_I2 && mode == I_LEAD, "SCALE on 2: the lead in the piano's place");
-    inst_pick(I_STR); ok(page == PG_I1 && rig.slot[0] == I_STR, "ARP: it is in already, to its front");
+    inst_pick(I_STR); ok(rig.slot[0] == I_NONE && !rig_has(I_STR), "ARP again: the strings go, slot 1 is empty");
+    page_to(PG_I1); note_gate(1, 61, 100); ok(!gate[61] && !l_gate, "... its keys play nothing"); note_gate(0, 61, 0);
+    page_to(PG_MIX); inst_pick(I_STR); ok(rig.slot[0] == I_STR && page == PG_I1, "ARP from the mixer: into the empty slot");
     inst_pick(I_ORG); ok(rig.slot[0] == I_STR && rig.slot[1] == I_LEAD, "CHORD: the organ is not here yet, nothing changes");
     rig.keys = KM_SPLIT; rig.split = 60;
     note_gate(1, 48, 100); note_gate(1, 72, 100); ok(gate[48] && !gate[72] && l_gate && l_note == 72, "SPLIT: below the strings, above the lead");

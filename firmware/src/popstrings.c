@@ -226,6 +226,7 @@ static void pads_show(void)
     if (page == PG_MIX || mode != I_STR) {
         if (page == PG_MIX) mix_pads_show(); else if (mode == FR_POP) pop_pads_show(); else if (mode == I_LEAD) lead_pads_show();
         else if (mode == I_PNO) pno_pads_show(); else if (mode == I_BRD) brd_pads_show();
+        else for (k = 0; k < 16u; k++) padled_set(k, 0, 0, 0);   /* (an empty slot) */
         padled_flush(); return;
     }
     for (k = 0; k < 8u; k++) {

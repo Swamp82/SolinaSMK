@@ -9,8 +9,9 @@ effect on, the drums running and a big chord held, the processor reached 44 % (b
 ## The instruments
 
 The buttons pick them, lit while one is in the rack: **ARP** strings, **NOTE REPEAT** piano, **SCALE** lead,
-**CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the organ and the mellotron are still to come). An instrument
-that is in already: its screen. Another: it takes the place of the one shown.
+**CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the organ and the mellotron are still to come). Press a lit one
+again and it goes: its slot is empty. Another takes the place of the one shown (from the Mini Pops or the mixer: an
+empty slot first).
 
 ### The strings
 

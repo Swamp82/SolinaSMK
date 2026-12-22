@@ -3,11 +3,12 @@
  * The rack: two instruments are in it at a time, INSTRUMENT 1 and INSTRUMENT 2; the keys go to the one shown (FOLLOW), are split
  * between them (SPLIT), or play both (LAYER). The buttons that pick one, lit while it is in:
  *   ARP STRINGS   NOTE REPEAT PIANO   SCALE LEAD   CHORD ORGAN   PATCH SOUNDBOARD   PARA MELLOTRON
- * (the organ and the mellotron are still to come). What is kept here: blob 2, with the piano's and the soundboard's panels. */
+ * Pressed again: it goes, its slot is empty. (The organ and the mellotron are still to come.) What is kept here: blob 2, with the piano's and the soundboard's panels. */
 #pragma once
 enum { I_STR, I_PNO, I_LEAD, I_ORG, I_BRD, I_MEL, NINST };
+#define I_NONE NINST                            /* a slot with nothing in it */
 enum { KM_FOLLOW, KM_SPLIT, KM_LAYER, NKM };
-static const char *const INST_NAME[NINST] = {"STRINGS", "PIANO", "LEAD", "ORGAN", "SOUNDBOARD", "MELLOTRON"};
+static const char *const INST_NAME[NINST + 1u] = {"STRINGS", "PIANO", "LEAD", "ORGAN", "SOUNDBOARD", "MELLOTRON", "EMPTY"};
 static const uint8_t INST_BTN[NINST] = {BTN_ARP, BTN_LFO, BTN_SEL, BTN_ENV, BTN_HOME, BTN_EDIT};
 static const uint8_t INST_READY[NINST] = {1, 1, 1, 0, 1, 0};
 static const char *const KM_NAME[NKM] = {"FOLLOW", "SPLIT", "LAYER"};
@@ -21,4 +22,4 @@ static struct {
 } rig;
 static uint32_t rig_dirty, rig_t;
 static void rig_change(void) { rig_dirty = 1; rig_t = fm1_ms; }
-static uint32_t rig_has(uint32_t i) { return rig.slot[0] == i || rig.slot[1] == i; }
+static uint32_t rig_has(uint32_t i) { return i < NINST && (rig.slot[0] == i || rig.slot[1] == i); }

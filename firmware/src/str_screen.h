@@ -97,9 +97,9 @@ static void draw_slider(uint32_t i, uint32_t st, uint32_t y)   /* two rows of tw
 }
 static void draw_mixer(uint32_t i, uint32_t st)   /* four upright ones, as on a desk */
 {
-    static const char *const IN[NINST][2] = {{"STRINGS", ""}, {"PIANO", ""}, {"LEAD", ""}, {"ORGAN", ""}, {"SOUND", "BOARD"}, {"MELLO", "TRON"}};
-    static const uint16_t IC[NINST][2] = {{C_REDD, C_RED}, {RGB(100, 50, 8), RGB(240, 130, 30)}, {RGB(8, 70, 66), RGB(20, 176, 160)},
-                                          {C_REDD, C_RED}, {RGB(16, 40, 100), RGB(60, 120, 240)}, {C_REDD, C_RED}};
+    static const char *const IN[NINST + 1u][2] = {{"STRINGS", ""}, {"PIANO", ""}, {"LEAD", ""}, {"ORGAN", ""}, {"SOUND", "BOARD"}, {"MELLO", "TRON"}, {"EMPTY", ""}};
+    static const uint16_t IC[NINST + 1u][2] = {{C_REDD, C_RED}, {RGB(100, 50, 8), RGB(240, 130, 30)}, {RGB(8, 70, 66), RGB(20, 176, 160)},
+                                          {C_REDD, C_RED}, {RGB(16, 40, 100), RGB(60, 120, 240)}, {C_REDD, C_RED}, {C_SLOT, C_SLOT}};
     static const char *const PN[2][2] = {{"MINI", "POPS"}, {"ROOM", ""}};
     static const uint16_t PC[2][2] = {{RGB(96, 62, 14), RGB(230, 150, 30)}, {RGB(50, 50, 60), RGB(150, 150, 170)}};
     const char *const *N = i < 2u ? IN[rig.slot[i]] : PN[i - 2u];
@@ -339,11 +339,18 @@ static void screen_draw(void)                   /* at most one part a pass: the 
     if (!scr_part) {
         scr_part = 1;
         {
-            static const logo_t *const L[NINST + 2u] = {&LOGO_STR, &LOGO_PNO, &LOGO_LEAD, &LOGO_MIX, &LOGO_BRD, &LOGO_MIX, &LOGO_POP, &LOGO_MIX};
-            draw_logo(L[scr_front], 3);
+            static const logo_t *const L[NINST + 3u] = {&LOGO_STR, &LOGO_PNO, &LOGO_LEAD, &LOGO_MIX, &LOGO_BRD, &LOGO_MIX, 0, &LOGO_POP, &LOGO_MIX};
+            if (L[scr_front]) draw_logo(L[scr_front], 3);
         }
         if (scr_front == I_STR) draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
         if (scr_page == PG_I1 || scr_page == PG_I2) draw_text_box(WOOD + 2, 10, 20, &FONT_L, scr_page == PG_I1 ? "1" : "2", C_LED, 1);
+        return;
+    }
+    if (scr_front == I_NONE) {                  /* an empty slot: what to press */
+        static const char *const T[5] = {"PICK AN INSTRUMENT:", "ARP  STRINGS", "NOTE REPEAT  PIANO", "SCALE  LEAD", "PATCH  SOUNDBOARD"};
+        if (scr_part == 1u) draw_big("EMPTY", 66);
+        else if (scr_part < 7u) draw_text_box(WOOD, 116 + 20 * (scr_part - 2u), 224, &FONT_S, T[scr_part - 2u], scr_part == 2u ? C_LABEL : C_CREAM, 1);
+        if (scr_part < 7u) scr_part++;
         return;
     }
     if (scr_front == FR_POP) { pop_screen(); return; }

@@ -1,0 +1,16 @@
+# ARP again: the strings go, slot 1 empty (its screen says what to press); NOTE REPEAT again: the piano goes; PATCH from the mixer: an empty slot
+1 fader 3 100
+800 btn 6
+1600 shot
+1700 midi 0x90 60 100
+2000 midi 0x80 60 0
+2100 btn 1
+2200 btn 7
+3000 btn 1
+3100 btn 12
+3900 shot
+4000 btn 1
+4800 shot
+5000 midi 0x90 60 100
+5400 midi 0x80 60 0
+6000 end
