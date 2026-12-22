@@ -10,9 +10,11 @@
  *              keys spread from left (low) to right
  * Integers only; its sound in the audio interrupt.
  *
- *   pads          1-4 RHODES  WURLITZER  CLAVINET  PIANO (each with its own faders' values)
+ * As on a stage piano: a TYPE, and four VARIATIONS of each (the faders' values, the speed, the drive), then the amp (amp.h).
+ *
+ *   pads          1-4 the TYPE: RHODES  WURLITZER  CLAVINET  PIANO      5-8 its VARIATION
  *   faders        TONE (CLAVINET: the pickup)  BELL / BARK / PLUCK / HAMMER  DECAY  TREMOLO / TREMOLO / WAH / DETUNE
- *   knobs         K2 TREMOLO RATE  K3 VOLUME */
+ *   knobs         K2 TYPE  K3 VARIATION  K4 DRIVE  K5 BASS  K6 TREBLE  K7 SPEED (the tremolo's, the wah's)  K8 VOLUME */
 #pragma once
 #define NPV 8u
 enum { PK_RHO, PK_WUR, PK_CLV, PK_PNO, NPK };
@@ -30,6 +32,17 @@ static const pkind_t PKIND[NPK] = {
     {"CLAVINET", "CLV", "PLUCK", "WAH",        {40, 80, 60, 0}, 64,   1500, 1,   220, 35,  256, 0,   2400, 46000},
     {"PIANO", "PNO", "HAMMER", "DETUNE",       {70, 50, 64, 20}, 64,  9000, 500, 260, 140, 100, 155, 2600, 60000},
 };
+typedef struct { const char *name, *abbr; uint8_t p[NEP], rate, drive; } pvar_t;
+static const pvar_t PVAR[NPK][4] = {
+    {{"STAGE", "STG", {58, 40, 64, 0}, 60, 0}, {"SUITCASE", "SUI", {58, 40, 64, 70}, 64, 12},
+     {"DYNO", "DYN", {96, 96, 50, 0}, 60, 0}, {"MELLOW", "MEL", {26, 18, 76, 30}, 46, 0}},
+    {{"200A", "200", {50, 70, 60, 50}, 76, 0}, {"MELLOW", "MEL", {30, 35, 70, 40}, 70, 0},
+     {"BARK", "BRK", {72, 112, 55, 0}, 70, 60}, {"140B", "140", {62, 55, 48, 0}, 70, 14}},
+    {{"CLAV C", "C", {40, 80, 60, 0}, 64, 0}, {"BRIGHT", "BRT", {8, 104, 52, 0}, 64, 10},
+     {"MUTED", "MUT", {64, 40, 22, 0}, 64, 0}, {"FUNK WAH", "WAH", {40, 92, 56, 96}, 64, 34}},
+    {{"GRAND", "GRD", {70, 50, 64, 20}, 64, 0}, {"BRIGHT", "BRT", {104, 84, 64, 20}, 64, 0},
+     {"UPRIGHT", "UPR", {56, 64, 44, 72}, 64, 6}, {"MELLOW", "MEL", {34, 24, 72, 14}, 64, 0}},
+};
 static struct pv {
     volatile uint32_t trig, on;                 /* the main loop's: a new strike; the key (or the pedal) holds it */
     volatile uint8_t note, vel;
@@ -40,7 +53,7 @@ static struct pv {
     uint32_t live;
 } pv[NPV];
 static uint32_t pno_age[NPV], pno_clock;
-static struct { uint32_t lfo; int32_t pl, pr, dc, env; svf_t wah; } pt;
+static struct { uint32_t lfo; int32_t pl, pr, dc, env; svf_t wah; amp_t amp; } pt;
 static const char *pno_fad(uint32_t k)
 {
     const pkind_t *K = &PKIND[rig.pno.kind % NPK];
@@ -76,8 +89,10 @@ static void pno_audio(int32_t *out, uint32_t n, int32_t bend)
     const pkind_t *K = &PKIND[kind];
     uint32_t j, i, any = 0;
     int32_t vol, dl, dr, gl, gr, depth;
+    amp_set_t G;
     for (i = 0; i < NPV; i++) any |= pv[i].live | (pv[i].trig != pv[i].seen);
     if (!any) return;
+    amp_prep(&G, rig.pnx.drive, rig.pnx.bass, rig.pnx.treble);
     vol = (int32_t)(rig.pno.volume * rig.pno.volume) * 2 / 3;   /* 127: ~10750 */
     for (j = 0; j + CTL <= n; j += CTL) {
         int32_t sum[CTL], side[CTL];
@@ -184,7 +199,7 @@ static void pno_audio(int32_t *out, uint32_t n, int32_t bend)
                 y = pt.wah.bd;
                 x += mulq(clampi(y * 2, -60000, 60000) - x, (int32_t)p[E_TREM] * 258);
             }
-            x = mulq(soft(mulq(x, K->gain)), vol);
+            x = mulq(amp_run(&pt.amp, &G, mulq(x, K->gain)), vol);
             sd = mulq(mulq(side[i], K->gain), vol);
             pt.pl += dl; pt.pr += dr;
             l = mulq(x - sd, pt.pl); r = mulq(x + sd, pt.pr);   /* (low keys left) */
@@ -196,27 +211,42 @@ static void pno_audio(int32_t *out, uint32_t n, int32_t bend)
     }
 }
 
-static void pno_kind(uint32_t i)
+static void pno_var(uint32_t v)                 /* the type's variation v: its faders, speed and drive */
 {
+    static char t[32];
+    const pvar_t *V = &PVAR[rig.pno.kind % NPK][v & 3u];
     uint32_t k;
-    for (k = 0; k < NEP; k++) rig.pno.p[k] = PKIND[i].p[k];
-    rig.pno.rate = PKIND[i].rate; rig.pno.kind = (uint8_t)i;
-    say(PKIND[i].name);
+    for (k = 0; k < NEP; k++) rig.pno.p[k] = V->p[k];
+    rig.pno.rate = V->rate; rig.pnx.drive = V->drive; rig.pnx.var[rig.pno.kind % NPK] = (uint8_t)(v & 3u);
+    put(put(put(t, PKIND[rig.pno.kind % NPK].name), " "), V->name);
+    say(t);
     rig_change();
 }
-static void pno_pad(uint32_t pad) { if (pad < NPK) pno_kind(pad); }
+static void pno_kind(uint32_t i) { rig.pno.kind = (uint8_t)(i % NPK); pno_var(rig.pnx.var[rig.pno.kind]); }   /* (its variation as last) */
+static void pno_pad(uint32_t pad) { if (pad < NPK) pno_kind(pad); else if (pad < 8u) pno_var(pad - 4u); }
 static void pno_knob(uint32_t k, int32_t e)
 {
-    if (k == 0) { rig.pno.rate = (uint8_t)clampi(rig.pno.rate + 3 * e, 0, 127); pop_say("TREMOLO RATE", rig.pno.rate); }
-    else if (k == 1u) { rig.pno.volume = (uint8_t)clampi(rig.pno.volume + 3 * e, 0, 127); pop_say("PIANO", rig.pno.volume); }
-    else return;
+    static int32_t acc[2];
+    int32_t d;
+    if (k < 2u) {                               /* K2 TYPE, K3 VARIATION: a step each two clicks */
+        if (!(d = knob_step(&acc[k], e))) return;
+        if (k == 0) { d += (int32_t)rig.pno.kind; if (d >= 0 && d < (int32_t)NPK) pno_kind((uint32_t)d); }
+        else { d += (int32_t)rig.pnx.var[rig.pno.kind % NPK]; if (d >= 0 && d < 4) pno_var((uint32_t)d); }
+        return;
+    }
+    if (k == 2u) { rig.pnx.drive = (uint8_t)clampi(rig.pnx.drive + 3 * e, 0, 127); pop_say("DRIVE", rig.pnx.drive); }
+    else if (k == 3u) { rig.pnx.bass = (uint8_t)clampi(rig.pnx.bass + 3 * e, 0, 127); pop_say("BASS", rig.pnx.bass); }
+    else if (k == 4u) { rig.pnx.treble = (uint8_t)clampi(rig.pnx.treble + 3 * e, 0, 127); pop_say("TREBLE", rig.pnx.treble); }
+    else if (k == 5u) { rig.pno.rate = (uint8_t)clampi(rig.pno.rate + 3 * e, 0, 127); pop_say("SPEED", rig.pno.rate); }
+    else { rig.pno.volume = (uint8_t)clampi(rig.pno.volume + 3 * e, 0, 127); pop_say("PIANO", rig.pno.volume); }
     rig_change();
 }
 static void pno_pads_show(void)
 {
-    uint32_t k;
+    uint32_t k, v = rig.pnx.var[rig.pno.kind % NPK];
     for (k = 0; k < 16u; k++) {
-        if (k >= NPK) padled_set(k, 0, 0, 0);
-        else if (k == rig.pno.kind) padled_set(k, 150, 70, 10); else padled_set(k, 10, 5, 1);
+        if (k >= 8u) padled_set(k, 0, 0, 0);
+        else if (k < NPK) { if (k == rig.pno.kind) padled_set(k, 150, 70, 10); else padled_set(k, 10, 5, 1); }
+        else if (k - 4u == v) padled_set(k, 150, 130, 90); else padled_set(k, 12, 10, 7);
     }
 }

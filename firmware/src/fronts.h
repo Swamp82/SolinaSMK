@@ -18,6 +18,7 @@ static void inst_on(uint32_t i, uint32_t note, uint32_t vel)
     if (i == I_STR) gate[note] = 1;
     else if (i == I_LEAD) lead_on(note);
     else if (i == I_PNO) pno_on(note, vel);
+    else if (i == I_ORG) org_on(note);
     else if (i == I_BRD) brd_key_on(note, vel);
 }
 static void inst_off(uint32_t i, uint32_t note)
@@ -25,6 +26,7 @@ static void inst_off(uint32_t i, uint32_t note)
     if (i == I_STR) gate[note] = 0;
     else if (i == I_LEAD) lead_off(note);
     else if (i == I_PNO) pno_off(note);
+    else if (i == I_ORG) org_off(note);
     else if (i == I_BRD) brd_key_off(note);
 }
 static uint8_t kdst[128];                       /* a note: the instruments it went to, bit i */
@@ -35,6 +37,7 @@ static void inst_silent(uint32_t i)
     if (i == I_STR) for (n = 0; n < 128u; n++) gate[n] = 0;
     else if (i == I_LEAD) lead_silent();
     else if (i == I_PNO) pno_silent();
+    else if (i == I_ORG) org_silent();
     else if (i == I_BRD) brd_silent();
 }
 static void note_gate(uint32_t on, uint32_t note, uint32_t vel)
@@ -55,7 +58,7 @@ static void note_gate(uint32_t on, uint32_t note, uint32_t vel)
 static void all_off(void) { uint32_t i; for (i = 0; i < NINST; i++) inst_silent(i); }
 static uint32_t inst_level(uint32_t i)
 {
-    return i == I_STR ? set.now.p[P_VOL] : i == I_LEAD ? lead.volume : i == I_PNO ? rig.pno.volume : i == I_BRD ? rig.brd.volume : 0;
+    return i == I_STR ? set.now.p[P_VOL] : i == I_LEAD ? lead.volume : i == I_PNO ? rig.pno.volume : i == I_ORG ? rig.org.volume : i == I_BRD ? rig.brd.volume : 0;
 }
 
 /* ---- the faders: what each is on the front that is shown */
@@ -66,7 +69,7 @@ static const char *fad_name(uint32_t pg, uint32_t k)
     uint32_t f = front_of(pg);
     if (f == FR_POP) return POP_FAD[k];
     if (f == FR_MIX) return k < 2u ? INST_NAME[rig.slot[k]] : k == 2u ? "MINI POPS" : "ROOM";
-    return f == I_STR ? STR_FAD[k] : f == I_LEAD ? L_NAME[k] : f == I_PNO ? pno_fad(k) : f == I_BRD ? BRD_FAD[k] : "";
+    return f == I_STR ? STR_FAD[k] : f == I_LEAD ? L_NAME[k] : f == I_PNO ? pno_fad(k) : f == I_ORG ? org_fad(k) : f == I_BRD ? BRD_FAD[k] : "";
 }
 static uint8_t fad_at[4], fad_on[4];            /* where it stands; 1: it has hold of its value. Another front: it waits until it
                                                  * meets the value there, so nothing jumps */
@@ -75,13 +78,14 @@ static uint32_t fad_get(uint32_t pg, uint32_t k)
     uint32_t f = front_of(pg);
     if (f == FR_POP) return k < 3u ? pop.now.lev[k] : pop.balance;
     if (f == FR_MIX) return k < 2u ? inst_level(rig.slot[k]) : k == 2u ? pop.volume : pop.room;
-    return f == I_STR ? set.now.p[k] : f == I_LEAD ? lead.now.p[k] : f == I_PNO ? rig.pno.p[k] : f == I_BRD ? rig.brd.p[k] : 64u;
+    return f == I_STR ? set.now.p[k] : f == I_LEAD ? lead.now.p[k] : f == I_PNO ? rig.pno.p[k] : f == I_ORG ? rig.org.p[k] : f == I_BRD ? rig.brd.p[k] : 64u;
 }
 static void level_set(uint32_t i, uint32_t v)
 {
     if (i == I_STR) { param_set(P_VOL, (int32_t)v); change(); }
     else if (i == I_LEAD) { lead.volume = (uint8_t)v; lead_change(); }
     else if (i == I_PNO) { rig.pno.volume = (uint8_t)v; rig_change(); }
+    else if (i == I_ORG) { rig.org.volume = (uint8_t)v; rig_change(); }
     else if (i == I_BRD) { rig.brd.volume = (uint8_t)v; rig_change(); }
 }
 static void fad_set(uint32_t k, uint32_t v)
@@ -94,6 +98,7 @@ static void fad_set(uint32_t k, uint32_t v)
         else { if (k == 2u) pop.volume = (uint8_t)v; else pop.room = (uint8_t)v; pop_change(); }
     } else if (f == I_LEAD) { lead.now.p[k] = (uint8_t)v; lead_change(); }
     else if (f == I_PNO) { rig.pno.p[k] = (uint8_t)v; rig_change(); }
+    else if (f == I_ORG) { rig.org.p[k] = (uint8_t)v; org_change(); }
     else if (f == I_BRD) { rig.brd.p[k] = (uint8_t)v; rig_change(); }
     else return;
     pop_say(fad_name(page, k), v);
@@ -175,23 +180,45 @@ static void pads_global_show(void)
 }
 
 /* ---- kept */
+static void rig_more(void)                      /* the parts 1.x did not keep */
+{
+    uint32_t k;
+    for (k = 0; k < 4u; k++) rig.pnx.var[k] = 0;
+    rig.pnx.var[0] = 1;                         /* (RHODES: SUITCASE, as it was at first) */
+    rig.pnx.drive = 0; rig.pnx.bass = 64; rig.pnx.treble = 64;
+    rig.org.kind = 0; rig.org.var = 0; rig.org.vars[0] = rig.org.vars[1] = rig.org.vars[2] = 0;
+    rig.org.bass = 64; rig.org.treble = 64; rig.org.volume = 100;
+    {
+        const ovar_t *V = &OVAR[0][0];
+        uint32_t i, used[4] = {0, 0, 0, 0};
+        for (i = 0; i < 9u; i++) if (V->t[i].h0 && V->t[i].level) used[V->t[i].group & 3u] = 1;
+        for (k = 0; k < 4u; k++) rig.org.p[k] = used[k] ? 100u : 0;
+        rig.org.depth = V->depth; rig.org.fast = V->fast; rig.org.drive = V->drive;
+    }
+}
 static void rig_load(void)
 {
-    if (blob_load(2, &rig, sizeof rig) || rig.ver != RIG_VER) {
+    uint32_t s;
+    if (!blob_load(2, &rig, sizeof rig) && rig.ver == RIG_VER) {}
+    else if (!blob_load(2, &rig, RIG_V1) && rig.ver == RIG_VER) rig_more();
+    else {
         uint32_t k;
         rig.ver = RIG_VER; rig.slot[0] = I_STR; rig.slot[1] = I_NONE; rig.keys = 0; rig.split = 60; rig.cur = 0;
         for (k = 0; k < NEP; k++) rig.pno.p[k] = PKIND[0].p[k];
         rig.pno.rate = PKIND[0].rate; rig.pno.volume = 100; rig.pno.kind = 0;
         rig.brd.p[B_PITCH] = 64; rig.brd.p[B_DECAY] = 64; rig.brd.p[B_FILTER] = 64; rig.brd.p[B_LOFI] = 0;
         rig.brd.volume = 100; rig.brd.last = 0;
+        rig_more();
     }
     {
-        uint32_t s;
         for (s = 0; s < 2u; s++) if (rig.slot[s] > I_NONE || (rig.slot[s] < NINST && !INST_READY[rig.slot[s]])) rig.slot[s] = I_NONE;
         if (rig.slot[1] == rig.slot[0] && rig.slot[1] != I_NONE) rig.slot[1] = I_NONE;
     }
     if (rig.cur > 1u) rig.cur = 0;
     if (rig.pno.kind > 3u) rig.pno.kind = 0;
     if (rig.brd.last >= NHIT) rig.brd.last = 0;
+    for (s = 0; s < 4u; s++) rig.pnx.var[s] &= 3u;
+    rig.org.kind %= NOK; rig.org.var &= 3u; for (s = 0; s < 3u; s++) rig.org.vars[s] &= 3u; rig.org.fast &= 1u;
+    for (s = 0; s < 4u; s++) if (rig.org.p[s] > 127u) rig.org.p[s] = 100;
 }
 static void rig_save(void) { blob_save(2, &rig, sizeof rig); rig_dirty = 0; }

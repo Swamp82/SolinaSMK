@@ -49,6 +49,7 @@ static void pop_audio(int32_t *out, uint32_t n);
 static void lead_block(int32_t *out, int32_t bend);
 static void wind_block(int32_t *out);
 static void pno_audio(int32_t *out, uint32_t n, int32_t bend);
+static void org_audio(int32_t *out, uint32_t n, int32_t bend);
 static void brd_audio(int32_t *out, uint32_t n, int32_t bend);
 static uint32_t str_in(void);
 static void app_audio(int32_t *out, uint32_t n)
@@ -62,6 +63,7 @@ static void app_audio(int32_t *out, uint32_t n)
     if (str_in() || !eng_quiet) str_rest = 0; else if (str_rest < 1000u) str_rest++;
     if (str_rest < 600u) for (i = 0; i + CTL <= n; i += CTL) eng_block(out + 2u * i, bend);   /* (out of the rack: 3.5 s, then nothing) */
     pno_audio(out, n, bend);
+    org_audio(out, n, bend);
     brd_audio(out, n, bend);
     pop_audio(out, n);
     for (i = 0; i + CTL <= n; i += CTL) { lead_block(out + 2u * i, bend); wind_block(out + 2u * i); }
@@ -199,7 +201,9 @@ static char *put_note(char *p, uint32_t n)
 #include "pops.h"
 #include "rig.h"
 #include "lead.h"
+#include "amp.h"
 #include "piano.h"
+#include "organ.h"
 #include "board.h"
 #include "fronts.h"
 static uint32_t str_in(void) { return rig_has(I_STR); }
@@ -226,7 +230,7 @@ static void pads_show(void)
     uint32_t k, sv = fm1_in.buttons >> BTN_SAVE & 1u;
     if (page == PG_MIX || mode != I_STR) {
         if (page == PG_MIX) for (k = 0; k < 12u; k++) padled_set(k, 0, 0, 0); else if (mode == FR_POP) pop_pads_show(); else if (mode == I_LEAD) lead_pads_show();
-        else if (mode == I_PNO) pno_pads_show(); else if (mode == I_BRD) brd_pads_show();
+        else if (mode == I_PNO) pno_pads_show(); else if (mode == I_ORG) org_pads_show(); else if (mode == I_BRD) brd_pads_show();
         else for (k = 0; k < 16u; k++) padled_set(k, 0, 0, 0);   /* (an empty slot) */
         pads_global_show(); padled_flush(); return;
     }
@@ -295,7 +299,7 @@ static void app_main(void)
             if (pad_global(pad, vel) || page == PG_MIX) continue;
             if (mode == FR_POP) pop_pad(pad, vel);
             else if (vel) {
-                if (mode == I_LEAD) lead_pad(pad); else if (mode == I_PNO) pno_pad(pad);
+                if (mode == I_LEAD) lead_pad(pad); else if (mode == I_PNO) pno_pad(pad); else if (mode == I_ORG) org_pad(pad);
                 else if (mode == I_BRD) brd_pad(pad, vel); else if (mode == I_STR) pad_hit(pad);
             }
         }
@@ -336,7 +340,7 @@ static void app_main(void)
         for (k = 0; k < 7u; k++)                /* K2 .. K8 */
             if ((e = fm1_enc_take(ENC_SELECT + k)) != 0 && mode != I_STR) {
                 if (mode == FR_POP) pop_knob(k, e); else if (mode == I_LEAD) lead_knob(k, e);
-                else if (mode == I_PNO) pno_knob(k, e); else if (mode == I_BRD) brd_knob(k, e);
+                else if (mode == I_PNO) pno_knob(k, e); else if (mode == I_ORG) org_knob(k, e); else if (mode == I_BRD) brd_knob(k, e);
             }
             else if (e) {
                 uint32_t p = ENC_P[k];
@@ -387,9 +391,10 @@ static void app_main(void)
         screen_draw();
         idle_ok = 0;
 
+        org_build();                            /* (the organ's wave, when it changed) */
         if (!eng_quiet) quiet_at = fm1_ms;      /* an erase stalls the sound: save 3 s after the last one, silent */
         if (pop_on) quiet_at = fm1_ms;
-        if (lead_wind || l_gate || ls.rest < 40000u || pno_busy() || brd_busy()) quiet_at = fm1_ms;   /* (the echo rings) */
+        if (lead_wind || l_gate || ls.rest < 40000u || pno_busy() || org_busy() || brd_busy()) quiet_at = fm1_ms;   /* (the echo rings) */
         if (rig_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - rig_t > 3000u) rig_save();
         else if (lead_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - lead_t > 3000u) lead_save();
         else if (pop_dirty && !pop_on && eng_quiet && fm1_ms - quiet_at > 3000u && fm1_ms - pop_t > 3000u) pop_save();

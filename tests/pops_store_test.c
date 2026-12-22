@@ -42,7 +42,8 @@ int main(void)
     inst_pick(I_STR); ok(rig.slot[0] == I_STR && rig.slot[1] == I_STR, "ARP on 2: the strings in both");
     note_gate(1, 80, 100); note_gate(1, 40, 100); ok(gate[80] && gate[40], "... the whole keyboard theirs"); note_gate(0, 80, 0); note_gate(0, 40, 0);
     inst_pick(I_STR); ok(rig.slot[1] == I_NONE && rig.slot[0] == I_STR, "ARP again on 2: out of slot 2, still in 1");
-    inst_pick(I_LEAD); inst_pick(I_ORG); ok(rig.slot[0] == I_STR && rig.slot[1] == I_LEAD, "CHORD: the organ is not here yet, nothing changes");
+    inst_pick(I_LEAD); inst_pick(I_ORG); ok(rig.slot[0] == I_STR && rig.slot[1] == I_ORG && rig_has(I_ORG), "CHORD: the organ in its place");
+    inst_pick(I_LEAD); ok(rig.slot[1] == I_LEAD && !rig_has(I_ORG), "... SCALE: the lead back");
     note_gate(1, 48, 100); note_gate(1, 72, 100); ok(gate[48] && !gate[72] && l_gate && l_note == 72, "split: below the strings, above the lead");
     rig.split = 30; note_gate(0, 72, 0); note_gate(0, 48, 0); ok(!gate[48] && !l_gate, "the split moved meanwhile: let go all the same");
     rig.split = 60;
@@ -56,5 +57,25 @@ int main(void)
     ok(lead.now.p[L_CUT] == 11 && lead.oct == 1, "the lead comes back as it was");
     rig.pno.kind = 2; rig.split = 55; rig_save(); rig.pno.kind = 0; rig.split = 0; rig_load();
     ok(rig.pno.kind == 2 && rig.split == 55 && rig.slot[0] == I_BRD && rig.slot[1] == I_LEAD, "the rack comes back as it was");
+    /* 1.x kept 24 bytes: they load, the rest is the factory's */
+    rig.slot[0] = I_PNO; rig.slot[1] = I_STR; rig.pno.kind = 3; rig.pno.p[0] = 33; blob_save(2, &rig, RIG_V1);
+    rig.org.volume = 5; rig.pnx.var[3] = 3; rig_load();
+    ok(rig.slot[0] == I_PNO && rig.slot[1] == I_STR && rig.pno.kind == 3 && rig.pno.p[0] == 33, "1.x's rack comes into this one");
+    ok(rig.org.volume == 100 && rig.pnx.var[3] == 0 && rig.pnx.var[0] == 1 && rig.pnx.bass == 64 && rig.org.p[0] == 100 && rig.org.p[2] == 0, "... the new parts as at first");
+    /* the piano's TYPE and VARIATION knobs, its pads */
+    rig.pno.kind = 0; rig.pnx.var[0] = 1; rig.pnx.var[2] = 2;
+    pno_knob(0, 1); ok(rig.pno.kind == 0, "one click: not yet a step");
+    pno_knob(0, 1); ok(rig.pno.kind == 1, "two: the next TYPE");
+    pno_knob(0, 2); ok(rig.pno.kind == 2 && rig.pnx.var[2] == 2 && rig.pno.p[3] == PVAR[2][2].p[3], "... its VARIATION as it was last, with its faders");
+    pno_knob(1, -2); ok(rig.pnx.var[2] == 1 && rig.pno.p[0] == PVAR[2][1].p[0] && rig.pnx.drive == PVAR[2][1].drive, "K3: the VARIATION");
+    pno_knob(0, 2); pno_knob(0, 2); ok(rig.pno.kind == 3, "the last TYPE: no further");
+    pno_pad(0); pno_pad(6); ok(rig.pno.kind == 0 && rig.pnx.var[0] == 2, "pads 1-4 the TYPE, 5-8 the VARIATION");
+    pno_knob(3, 10); ok(rig.pnx.bass == 94, "K5: BASS");
+    /* the organ */
+    org_pad(1); ok(rig.org.kind == OK_VOX && rig.org.var == 0 && rig.org.p[1] == 100 && rig.org.p[0] == 0, "the organ: VOX CLASSIC, its footages");
+    org_pad(5); ok(rig.org.var == 1 && rig.org.p[0] == 100 && rig.org.fast == 1, "... FLUTE");
+    org_pad(0); ok(rig.org.kind == OK_HAM && rig.org.var == 0 && rig.org.depth == 90, "HAMMOND: its VARIATION as last");
+    org_pad(8); ok(rig.org.fast == 1, "pad 9: FAST");
+    odirty = 1; ob_t = fm1_ms - 100u; org_build(); ok(!odirty && owave[ocur][0][0] == 0 && owave[ocur][0][OTN / 4u] != 0, "its wave is built");
     return bad ? 1 : 0;
 }

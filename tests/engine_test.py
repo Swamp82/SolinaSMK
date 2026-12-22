@@ -249,6 +249,43 @@ ok(db(at(x, 1600, 2500)[:, 0:1]) > db(at(x, 1600, 2500)[:, 1:2]) + 2 and db(at(y
 chord = [on(1500, n) for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]
 x = render([*PNO, *[f"1500 midi 0x90 {n} 127" for n in (36, 48, 55, 60, 64, 67, 72, 76, 79, 84)]], 3000, 0)
 ok(np.abs(x).max() < 32767, f"ten keys hard: peak {np.abs(x).max():.0f}")
+x = render([*ALL, "1000 pad 2 100", "1050 pad 2 0", on(1500, 69), off(3500, 69)], 4000, 0)
+y = render([*ALL, "1000 pad 2 100", "1050 pad 2 0", "1100 pad 6 100", "1150 pad 6 0", on(1500, 69), off(3500, 69)], 4000, 0)
+ok(db(at(y, 2400, 2800)) < db(at(x, 2400, 2800)) - 6, f"CLAVINET MUTED (pad 7): dies sooner ({db(at(x, 2400, 2800)):.0f} -> {db(at(y, 2400, 2800)):.0f} dB)")
+x = render([*ALL, "1000 enc 1 2", on(1500, 69), off(3500, 69)], 4000, 0)
+lv = [db(at(x, a, a + 30)) for a in range(2000, 3000, 30)]
+lr = [abs(db(at(x, a, a + 30)[:, 0:1]) - db(at(x, a, a + 30)[:, 1:2])) for a in range(2000, 3000, 30)]
+ok(max(lv) - min(lv) > 3 and max(lr) < 2.5, f"K2 TYPE: a step, the WURLITZER (its level {max(lv) - min(lv):.0f} dB, the sides {max(lr):.1f})")
+x = render([*ALL, *[f"1500 midi 0x90 {n} 127" for n in (36, 48, 55, 60, 64, 67, 72, 76)], "1200 enc 3 60", "1210 enc 4 60", "1220 enc 5 60"], 3000, 0)
+ok(np.abs(x).max() < 32767, f"the piano, eight keys hard, DRIVE BASS TREBLE up: peak {np.abs(x).max():.0f}")
+# ---- the organ (CHORD): alone, the whole keyboard
+ORG = ["550 btn 9"]
+for kind, name in [(0, "HAMMOND"), (1, "VOX"), (2, "FARFISA")]:
+    x = render([*ORG, f"1000 pad {kind} 100", f"1050 pad {kind} 0", "1100 enc 6 -60", on(1500, 69), off(3500, 69)], 6500, 0)
+    f = pitch(at(x, 1700, 3300), 400, 480)
+    a, b = db(at(x, 1800, 2000)), db(at(x, 3200, 3400))
+    ok(abs(1200 * np.log2(f / 440)) < 5 and -34 < a < -12 and abs(a - b) < 2.5 and np.abs(at(x, 5500, 6400)).max() < 4,
+       f"{name} A4: {f:.1f} Hz, {a:.0f} dB, held: it stays ({b:.0f} dB), let go: it ends")
+x = render([*ORG, "1000 pad 3 100", "1050 pad 3 0", on(1500, 60), on(1700, 64), off(3000, 60), off(3000, 64), on(3500, 67)], 4000, 0)
+def harm(x, a, b, f0, k):
+    fq, m = spec(at(x, a, b)); return 20 * np.log10(m[np.abs(fq - k * f0) < 12].max() / m[np.abs(fq - f0) < 12].max())
+x = render([*ORG, on(1500, 60), on(1800, 64), off(3000, 60), off(3000, 64), on(3500, 67)], 4000, 0)
+c4, e4, g4 = (440 * 2 ** ((n - 69) / 12) for n in (60, 64, 67))
+p1, p2, p3 = harm(x, 1500, 1640, c4, 3), harm(x, 1800, 1900, e4, 3), harm(x, 3500, 3640, g4, 3)
+ok(p1 > -14 and p3 > -14 and p2 < p1 - 6, f"JAZZ's percussion: struck from no key ({p1:.0f}, {p3:.0f} dB), not legato ({p2:.0f} dB)")
+sw = []
+for fast in (0, 1):
+    x = render([*ORG, *(["1100 pad 8 100", "1150 pad 8 0"] if fast else []), on(1500, 72), off(5000, 72)], 5200, 0)
+    lr = [db(at(x, a, a + 20)[:, 0:1]) - db(at(x, a, a + 20)[:, 1:2]) for a in range(3500, 4900, 20)]
+    sw.append(np.diff(np.sign(np.array(lr) - np.mean(lr))).astype(bool).sum())
+ok(sw[1] > 3 * sw[0] and sw[0] >= 1, f"the rotary turns: SLOW {sw[0]} swings, FAST {sw[1]} in 1.4 s")
+x = render([*ORG, "1000 pad 1 100", "1050 pad 1 0", on(1500, 69), off(4000, 69)], 4200, 0)
+fs = [pitch(at(x, a, a + 25), 420, 460) for a in range(2000, 3500, 25)]
+ok(max(fs) - min(fs) > 4, f"VOX: its vibrato ({min(fs):.0f} .. {max(fs):.0f} Hz)")
+for kind in range(3):
+    x = render([*ORG, f"1000 pad {kind} 100", f"1050 pad {kind} 0", "1060 pad 6 100", "1070 pad 6 0", "1100 enc 3 60", "1110 enc 4 60", "1120 enc 5 60",
+                *[on(1500 + i, n) for i, n in enumerate((36, 43, 48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 88, 91))]], 3500, 0)
+    ok(np.abs(x).max() < 32767, f"the organ {kind}: fourteen keys, DRIVE BASS TREBLE up: peak {np.abs(x).max():.0f}")
 BRD = ["550 btn 1", "600 btn 12"]               # the soundboard in slot 2
 for pad, name in [(0, "KICK"), (1, "SNARE"), (2, "CLAP"), (3, "HAT"), (5, "808 BOOM"), (10, "STAB")]:
     x = render([*BRD, f"1500 pad {pad} 110", f"1520 pad {pad} 0"], 12000, 0)

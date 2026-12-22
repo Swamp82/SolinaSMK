@@ -10,7 +10,7 @@ effect on, the drums running and a big chord held, the processor reached 44 % (b
 
 Two slots, INSTRUMENT 1 and 2. On a slot's screen the buttons put an instrument in it, lit while it is in the rack:
 **ARP** strings, **NOTE REPEAT** piano, **SCALE** lead, **CHORD** organ, **PATCH** soundboard, **PARA** mellotron (the
-organ and the mellotron are still to come). The one already in this slot, pressed again: it goes, the slot is empty.
+mellotron is still to come). The one already in this slot, pressed again: it goes, the slot is empty.
 (From the Mini Pops or the mixer: into an empty slot first.)
 
 **The keyboard** is split: instrument 1 below the split (C4 at first), instrument 2 from it up. The same instrument in
@@ -68,13 +68,27 @@ Joakim Eriksson's Korg Mini Pops 7 engine from [fm1-dock](https://github.com/joa
 
 ### The piano
 
-An electric piano of the tine kind: each note a sine bent by another (brighter the harder you play, dulling as it
-rings), a tine high above it, a thump, and the damper when you let go. Eight notes at a time.
+Laid out as on a stage piano: a TYPE, four VARIATIONS of each, then the amp (BASS, TREBLE, DRIVE). Brighter the harder
+you play, the damper when you let go; eight notes at a time.
 
 | Control | What it does |
 | --- | --- |
-| **Pads 1-4** | RHODES (stereo tremolo), WURLITZER (its bark: harder, more; tremolo of the level), CLAVINET (pulse and pluck; WAH on fader 4), PIANO (two strings a key, hammer, low keys left) |
-| **Knobs** | K2 TREMOLO RATE, K3 VOLUME |
+| **Pads 1-4** | the TYPE: RHODES (stereo tremolo), WURLITZER (its bark: harder, more; tremolo of the level), CLAVINET (pulse and pluck; WAH on fader 4), PIANO (two strings a key, hammer, low keys left) |
+| **Pads 5-8** | its VARIATION. RHODES: STAGE, SUITCASE, DYNO, MELLOW. WURLITZER: 200A, MELLOW, BARK, 140B. CLAVINET: CLAV C, BRIGHT, MUTED, FUNK WAH. PIANO: GRAND, BRIGHT, UPRIGHT, MELLOW |
+| **Faders** | TONE (CLAVINET: PICKUP), BELL / BARK / PLUCK / HAMMER, DECAY, TREMOLO / TREMOLO / WAH / DETUNE |
+| **Knobs** | K2 TYPE, K3 VARIATION, K4 DRIVE, K5 BASS, K6 TREBLE, K7 SPEED (tremolo, wah), K8 VOLUME |
+
+### The organ
+
+The same layout. Twelve notes at a time, each the same wave built from the footages whenever they change.
+
+| Control | What it does |
+| --- | --- |
+| **Pads 1-3** | the TYPE: HAMMOND (nine drawbars of sines, key click, percussion struck only from no key held, rotary speaker), VOX (16' 8' 4' and the IV mixture, flute or reed; vibrato), FARFISA (thin pulses and squares; vibrato) |
+| **Pads 5-8** | its VARIATION. HAMMOND: JAZZ (888 with 3rd percussion), ROCK (driven), FULL, BALLAD. VOX: CLASSIC, FLUTE, FULL, GARAGE. FARFISA: COMPACT, FLUTE, TRUMPET, ALL TABS |
+| **Pad 9** | HAMMOND: the rotary SLOW / FAST (it speeds up and slows down as a real one). VOX, FARFISA: VIBRATO on / off |
+| **Faders** | the footages: 16' (with 5 1/3'), 8', 4' (with 2 2/3'), and above (HIGH, IV, 2'). A footage the variation leaves out comes in as you raise its fader |
+| **Knobs** | K2 TYPE, K3 VARIATION, K4 DRIVE, K5 BASS, K6 TREBLE, K7 ROTARY / VIBRATO depth, K8 VOLUME |
 
 ### The lead synth
 

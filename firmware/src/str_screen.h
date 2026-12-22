@@ -288,12 +288,29 @@ static void draw_lead_row(uint32_t row)
     }
     cv_blit(WOOD, 44 + 34 * row);
 }
-static void draw_pno_row(uint32_t row)
+static void draw_pno_row(uint32_t row)          /* the TYPES, the type's VARIATIONS */
+{
+    uint32_t i, v = rig.pnx.var[rig.pno.kind % NPK];
+    cv_begin(224, 33, C_BLACK);
+    if (!row) for (i = 0; i < 8u; i++) {
+        if (i < 4u) draw_cell(i, rig.pno.kind == i, PKIND[i].abbr, RGB(240, 130, 30), RGB(90, 46, 8), 0);
+        else draw_cell(i, v == i - 4u, PVAR[rig.pno.kind % NPK][i - 4u].abbr, C_CREAM, RGB(84, 80, 64), 0);
+    }
+    else for (i = 4; i < 8u; i++) draw_tail(i, 8u + i);
+    cv_blit(WOOD, 44 + 34 * row);
+}
+static void draw_org_row(uint32_t row)
 {
     uint32_t i;
     cv_begin(224, 33, C_BLACK);
-    if (!row) for (i = 0; i < 4u; i++) draw_cell(i, rig.pno.kind == i, PKIND[i].abbr, RGB(240, 130, 30), RGB(90, 46, 8), 0);
-    else for (i = 4; i < 8u; i++) draw_tail(i, 8u + i);
+    if (!row) for (i = 0; i < 8u; i++) {
+        if (i < NOK) draw_cell(i, rig.org.kind == i, OK_ABBR[i], RGB(190, 60, 240), RGB(60, 14, 80), 0);
+        else if (i >= 4u) draw_cell(i, rig.org.var == i - 4u, OVAR[rig.org.kind % NOK][i - 4u].abbr, C_CREAM, RGB(84, 80, 64), 0);
+    }
+    else for (i = 0; i < 8u; i++) {
+        if (!i) draw_cell(i, rig.org.fast, rig.org.kind == OK_HAM ? (rig.org.fast ? "FST" : "SLW") : "VIB", RGB(255, 110, 20), RGB(90, 36, 6), 0);
+        else if (i >= 4u) draw_tail(i, 8u + i);
+    }
     cv_blit(WOOD, 44 + 34 * row);
 }
 static void draw_brd_row(uint32_t row)
@@ -355,7 +372,7 @@ static void screen_draw(void)                   /* at most one part a pass: the 
     if (!scr_part) {
         scr_part = 1;
         {
-            static const logo_t *const L[NINST + 3u] = {&LOGO_STR, &LOGO_PNO, &LOGO_LEAD, &LOGO_MIX, &LOGO_BRD, &LOGO_MIX, 0, &LOGO_POP, &LOGO_MIX};
+            static const logo_t *const L[NINST + 3u] = {&LOGO_STR, &LOGO_PNO, &LOGO_LEAD, &LOGO_ORG, &LOGO_BRD, &LOGO_MIX, 0, &LOGO_POP, &LOGO_MIX};
             if (L[scr_front]) draw_logo(L[scr_front], 3);
         }
         if (scr_front == I_STR) draw_text_box(WOOD, 42, 240 - 2 * WOOD, &FONT_S, "string ensemble  v" APP_VER, C_LABEL, 1);
@@ -363,10 +380,10 @@ static void screen_draw(void)                   /* at most one part a pass: the 
         return;
     }
     if (scr_front == I_NONE) {                  /* an empty slot: what to press */
-        static const char *const T[5] = {"PICK AN INSTRUMENT:", "ARP  STRINGS", "NOTE REPEAT  PIANO", "SCALE  LEAD", "PATCH  SOUNDBOARD"};
+        static const char *const T[6] = {"PICK AN INSTRUMENT:", "ARP  STRINGS", "NOTE REPEAT  PIANO", "SCALE  LEAD", "CHORD  ORGAN", "PATCH  SOUNDBOARD"};
         if (scr_part == 1u) draw_big("EMPTY", 66);
-        else if (scr_part < 7u) draw_text_box(WOOD, 116 + 20 * (scr_part - 2u), 224, &FONT_S, T[scr_part - 2u], scr_part == 2u ? C_LABEL : C_CREAM, 1);
-        if (scr_part < 7u) scr_part++;
+        else if (scr_part < 8u) draw_text_box(WOOD, 108 + 18 * (scr_part - 2u), 224, &FONT_S, T[scr_part - 2u], scr_part == 2u ? C_LABEL : C_CREAM, 1);
+        if (scr_part < 8u) scr_part++;
         return;
     }
     if (scr_front == FR_POP) { pop_screen(); return; }
@@ -376,7 +393,11 @@ static void screen_draw(void)                   /* at most one part a pass: the 
                     SOUND[lead.now.sound].name);
         return;
     }
-    if (scr_front == I_PNO) { inst_screen(rig.pno.kind, tail_key(), draw_pno_row, PKIND[rig.pno.kind].name); return; }
+    if (scr_front == I_PNO) { inst_screen(rig.pno.kind | (uint32_t)rig.pnx.var[rig.pno.kind % NPK] << 4, tail_key(), draw_pno_row, PKIND[rig.pno.kind].name); return; }
+    if (scr_front == I_ORG) {
+        inst_screen(rig.org.kind | (uint32_t)rig.org.var << 4, rig.org.fast | (uint32_t)rig.org.kind << 1 | tail_key(), draw_org_row, OK_NAME[rig.org.kind % NOK]);
+        return;
+    }
     if (scr_front == I_BRD) { inst_screen(rig.brd.last | brd_vinyl << 4, rig.brd.last | brd_vinyl << 4 | tail_key(), draw_brd_row, HIT[rig.brd.last].name); return; }
     if (set.now.stops != scr_stops) { scr_stops = set.now.stops; draw_stops(scr_stops); return; }
     for (k = 0; k < 4u; k++)
